@@ -27,7 +27,19 @@ def corte(p):
     m = re.search(r'(\d{4})-(\d{2})-(\d{2})', os.path.basename(p))
     return int(m.group(1)), int(m.group(2)), int(m.group(3))
 
-TODOS = sorted(glob.glob('parcial/*.csv'))
+# Un parcial de un mes YA CERRADO no es el mes en curso. Cuando llegue
+# mensual/2026-11.csv, parcial/2026-11-29.csv sigue en disco, y sin este filtro
+# el panel presentaria noviembre como "a medias" teniendolo entero.
+def vivos(ficheros):
+    import os as _os, glob as _g
+    cerrados = {_os.path.basename(f)[:-4] for f in _g.glob('mensual/*.csv')}
+    return [f for f in ficheros if _os.path.basename(f)[:7] not in cerrados]
+
+TODOS = vivos(sorted(glob.glob('parcial/*.csv')))
+if not TODOS:
+    json.dump(dict(total=dict(vacio=True), filas=[]), open('asin_mes.json','w'))
+    print('No hay mes en curso: el ultimo parcial pertenece a un mes ya cerrado.')
+    raise SystemExit(0)
 ANIO, MES, _ = corte(TODOS[-1])
 # los parciales de este mes y año, por dia de corte
 MIOS = sorted([p for p in TODOS if corte(p)[:2] == (ANIO, MES)], key=lambda p: corte(p)[2])

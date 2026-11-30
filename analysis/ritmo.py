@@ -16,7 +16,22 @@ import collections, json, glob, os, re
 from parse_br import load
 from brands import brand, herencia, marca_de
 
-PARCIAL = sorted(glob.glob('parcial/*.csv'))[-1]           # p.ej. parcial/2026-11-26.csv
+# Un parcial de un mes YA CERRADO no es el mes en curso. Cuando llegue
+# mensual/2026-11.csv, parcial/2026-11-29.csv sigue en disco, y sin este filtro
+# el panel presentaria noviembre como "a medias" teniendolo entero.
+def vivos(ficheros):
+    import os as _os, glob as _g
+    cerrados = {_os.path.basename(f)[:-4] for f in _g.glob('mensual/*.csv')}
+    return [f for f in ficheros if _os.path.basename(f)[:7] not in cerrados]
+
+_TODOS = sorted(glob.glob('parcial/*.csv'))
+_VIVOS = vivos(_TODOS)
+if not _VIVOS:
+    import json as _j
+    _j.dump(dict(total=dict(vacio=True), filas=[]), open('ritmo.json','w'))
+    print('No hay mes en curso: el ultimo parcial pertenece a un mes ya cerrado.')
+    raise SystemExit(0)
+PARCIAL = _VIVOS[-1]           # p.ej. parcial/2026-11-26.csv
 m = re.search(r'(\d{4})-(\d{2})-(\d{2})', os.path.basename(PARCIAL))
 ANIO, MES, DIAS = int(m.group(1)), int(m.group(2)), int(m.group(3))
 LARGO = [31,28,31,30,31,30,31,31,30,31,30,31]

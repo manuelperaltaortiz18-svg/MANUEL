@@ -2032,7 +2032,7 @@ if(D.adsYoY){
 
 /* ---------- ritmo del mes en curso ---------- */
 /* ---- ASIN a ASIN del mes en curso ---- */
-if(D.asinMes && D.asinMes.filas.length){
+if(D.asinMes && D.asinMes.filas.length && !D.asinMes.total.vacio){
   $('#amesSec').hidden = false;
   const T = D.asinMes.total, R = D.asinMes.filas;
   const TR = T.tramos;
@@ -2110,7 +2110,7 @@ if(D.asinMes && D.asinMes.filas.length){
     y solo existe donde hay interanual.`;
 }
 
-if(D.ritmo && D.ritmo.filas.length){
+if(D.ritmo && D.ritmo.filas.length && !D.ritmo.total.vacio){
   $('#ritSec').hidden = false;
   const T = D.ritmo.total, R = D.ritmo.filas;
   // El interanual solo existe si hay parcial equivalente del año anterior, con el
