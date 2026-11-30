@@ -62,13 +62,21 @@ informes personalizados** de Amazon Ads y se deja guardado.
 
 `Impresiones` · `Clics` · `Coste total` · `CPC` · `Compras` · `Ventas` ·
 `Unidades vendidas` · `ROAS` · `Ventas (promocionadas)` ·
-`Unidades vendidas (producto promocionado)` · `Ventas (halo)` ·
-`Porcentaje de impresiones del top de búsquedas`
+`Unidades vendidas (producto promocionado)` · `Ventas (halo)`
+
+> **`Porcentaje de impresiones del top de búsquedas` NO se puede marcar en este
+> informe.** El constructor no lo ofrece con estas dimensiones. Llega aparte,
+> desde el export de campañas (apartado 4 bis). Dejar de pedirlo aquí: se pidió
+> cuatro veces y no existe.
 
 **Rango:** `2026-01-01` → hoy. Si el constructor admite un rango relativo
 («año en curso»), usarlo: así el informe no se queda viejo.
 
-**Nombre: `ADS_2026_hasta_16nov.csv` — obligatorio con la fecha de corte.**
+**Nombre: `ADS_2026_nov_hasta_16.csv` — obligatorio con el DÍA DE CORTE, que
+es el anterior al de la descarga.** El dueño genera los informes con la fecha
+del día y ese día aún no tiene datos cargados: un fichero descargado el 30 son
+datos hasta el 29. Vale para los Business Report y para estos. Equivocarse
+desplaza todos los €/día y los tramos del mes.
 Sin `Rango de fechas` dentro, el nombre es lo único que dice hasta qué día
 llega el último mes.
 
