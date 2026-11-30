@@ -385,7 +385,7 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
 <section data-tab="buybox" data-ord="1">
   <div class="shead">
     <h2>BuyBox perdido</h2>
-    <p>ASINs de los últimos 8 meses con demanda probada (&gt;5.000 sesiones) y oferta
+    <p id="bbSub">ASINs de <span id="bbVen">los últimos 8 meses</span> con demanda probada (&gt;5.000 sesiones) y oferta
        destacada por debajo del 70%. El riesgo es una cota superior, no una previsión.</p>
   </div>
   <div class="scroll"><table id="bb"></table></div>
@@ -879,6 +879,7 @@ $('#sliders').addEventListener('input', e=>{
 });
 
 /* ---------- buybox ---------- */
+  if(D.bb_periodo) $('#bbVen').textContent = D.bb_periodo;
 $('#bb').innerHTML = `<thead><tr><th>Producto</th><th>SKU</th><th>Marca</th><th>Sesiones</th>
   <th>Conv.</th><th>BuyBox</th><th>Ventas</th><th>€ en riesgo</th></tr></thead><tbody>` +
   D.bbloss.map(r=>`<tr><td>${r.title.slice(0,66)}</td>
@@ -1410,7 +1411,9 @@ if(D.inv && D.inv.filas.length){
     [...new Set(F.map(f=>f.brand))].sort().map(m=>`<option>${m}</option>`).join('');
 
   const COLS = [['title','Producto'],['sku','SKU'],['brand','Marca'],
-    ['vsep','Uds/día sep'],['vago','Uds/día ago'],['v84','Uds/día 84 d'],
+    ['vsep','Uds/día '+((D.inv&&D.inv.resumen.ventanas)?D.inv.resumen.ventanas[0]:'reciente')],
+    ['vago','Uds/día '+((D.inv&&D.inv.resumen.ventanas)?D.inv.resumen.ventanas[1]:'mes ant.')],
+    ['v84','Uds/día '+((D.inv&&D.inv.resumen.ventanas)?D.inv.resumen.ventanas[2]:'3 meses')],
     ['m4','Previsión 4 sem'],['m13','Previsión 13 sem'],['p13','Alto (P90) 13 sem'],
     ['ratio','Previsión ÷ real']];
 

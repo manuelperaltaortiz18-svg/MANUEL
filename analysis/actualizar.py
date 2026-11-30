@@ -19,7 +19,7 @@ PASOS = [
     ('asin_yoy.py',    ['asin_yoy.json','asin_yoy_fr.json'], ['mensual/*.csv','fr/*.csv','brands.py','parse_br.py']),
     ('ritmo.py',       ['ritmo.json'],        ['parcial/*.csv','mensual/*.csv','brands.py','parse_br.py']),
     ('asin_mes.py',    ['asin_mes.json'],     ['parcial/*.csv','mensual/*.csv','brands.py','parse_br.py']),
-    ('inv.py',         ['inventario.json'],   ['mensual/*.csv']),
+    ('inv.py',         ['inventario.json'],   ['mensual/*.csv','parcial/*.csv','inv/*.xlsx']),
     ('pl.py',          ['pnl.json'],          ['mensual/*.csv','costes/margenes.tsv']),
     ('canal.py',       ['canal.json'],        ['mensual/*.csv','costes/nuevos.tsv']),
     ('vinfer_pl.py',   ['vinfer_pl.json'],    ['mensual/*.csv','costes/vinfer_raw/*.xlsx']),
@@ -29,6 +29,7 @@ PASOS = [
     # ningun script lo regenera, asi que no se le puede exigir frescura: se
     # declara aparte, en SIN_FUENTE.
     ('ads.py',         [],                    ['ads/*.csv','mensual/*.csv']),
+    ('ads_maestro.py', ['ads_summary.json'],  ['ads/maestro/*.csv','mensual/*.csv','parcial/*.csv']),
     ('ads_pais.py',    ['ads_pais.json'],     ['ads/terminos/*.csv']),
     ('roi.py',         ['roi.json'],          ['ads/*.csv','mensual/*.csv']),
     ('b2b.py',         ['b2b.json'],          ['b2b_raw/*.xlsx']),
@@ -38,15 +39,11 @@ PASOS = [
 # JSON que alimentan el panel y que NINGUN script sabe reconstruir. Es la deuda
 # mas peligrosa del repo: el panel publica un numero que nadie puede volver a
 # calcular, y cuando la conversacion da otro, no hay forma de saber cual vale.
-SIN_FUENTE = [
-    ('ads_summary.json', 'pestaña de Publicidad',
-     'ads.py solo imprime. Hecho a mano; su ventana se quedo en 15 oct (gasto) y 30 sep (ventas).'),
-]
+SIN_FUENTE = []   # ads_summary.json ya lo genera ads_maestro.py
 
 # ficheros que el panel NO lee todavia, para que no se queden olvidados en el repo
 HUERFANOS = [
-    ('ads/maestro/*.csv',    'informe maestro de publicidad',
-     'ads.py y ads_pais.py leen ads/terminos/ y ads/campaigns_*. El maestro, no.'),
+
     ('ads/estructura/*.csv', 'presupuestos, estado de entrega y top de busquedas',
      'no hay script que lo lea: presupuesto por campaña y top de busquedas quedan fuera del panel.'),
 ]
@@ -85,6 +82,35 @@ for script, salidas, entradas in PASOS:
             print(f"  {R}✗ {s:22s} mas viejo que {fe}{N}"); fallos.append(s)
         else:
             print(f"  ✓ {s:22s} al dia ({time.strftime('%H:%M', time.localtime(ts))})")
+
+# Por que un paso NO usa el Business Report parcial. Si la razon es el SKU, el
+# arreglo no es de codigo: es pedir el export en español, que si lo trae.
+NO_USAN = {
+    'asin_yoy.py':    'solo si hay parcial equivalente del año anterior con el mismo dia de corte',
+    'pl.py':          'necesita SKU y el export por ASIN padre/hijo no lo trae',
+    'canal.py':       'necesita SKU',
+    'vinfer_pl.py':   'necesita SKU',
+    'hendi.py':       'necesita SKU',
+    'hendi_total.py': 'necesita SKU',
+    'ads.py':         'solo imprime; la pestaña la alimenta ads_maestro.py',
+    'ads_pais.py':    'no cruza con venta, solo con el informe de publicidad',
+    'roi.py':         'compara años cerrados',
+    'b2b.py':         'otro canal',
+    'makro.py':       'otro canal',
+}
+
+par = sorted(glob.glob('parcial/*.csv'))
+if par:
+    print(f"\nQUE HA HECHO CON {os.path.basename(par[-1])}")
+    print("  (cuando llega un Business Report se actualiza TODO lo que pueda comerlo,")
+    print("   no solo la primera pestaña)")
+    for script, salidas, entradas in PASOS:
+        if not os.path.exists(script): continue
+        if any('parcial' in e for e in entradas):
+            print(f"  ✓ {script:16s} {', '.join(salidas) or '(solo imprime)'}")
+        else:
+            print(f"  {V}· {script:16s} no lo usa — {NO_USAN.get(script,'revisar')}{N}")
+    print(f"  ✓ {'build_dashboard':16s} serie mensual, BuyBox perdido (el parcial entra en el agregado)")
 
 print("\nJSON DEL PANEL QUE NINGUN SCRIPT REGENERA")
 for f, que, por in SIN_FUENTE:

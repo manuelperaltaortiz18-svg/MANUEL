@@ -50,8 +50,20 @@ total    = [bucket(data[m]) for m in months]
 jamon    = [bucket([x for x in data[m] if JAM.search(x['title'].upper())]) for m in months]
 asin_ct  = [len(data[m]) for m in months]
 
-# BuyBox perdido: ultimos 8 meses agregados, ASINs con demanda y BB bajo
-last8 = months[-8:]
+# BuyBox perdido: ultimos 8 meses agregados, ASINs con demanda y BB bajo.
+# Incluye el parcial en curso: la BuyBox se pierde en campaña, que es justo
+# cuando el mes todavia no esta cerrado, asi que dejarlo fuera era mirar el
+# problema con dos meses de retraso.
+import glob as _g
+_par = sorted(_g.glob('parcial/*.csv'))
+if _par:
+    _pm = _par[-1].split('/')[-1][:7]            # AAAA-MM
+    _pd = _par[-1].split('/')[-1][8:10]          # dia de corte
+    data[_pm + ' (1-' + _pd + ')'] = read_month(_par[-1], 'ES')
+    months_bb = months[-8:] + [_pm + ' (1-' + _pd + ')']
+else:
+    months_bb = months[-8:]
+last8 = months_bb
 agg = collections.defaultdict(lambda: dict(ses=0.0, uds=0.0, v=0.0, bbw=0.0, title='',
                                            brand='', skulist=set()))
 for m in last8:
@@ -79,6 +91,7 @@ payload = dict(
     brands={k: clean(v) for k, v in bseries.items()},
     brandOrder=brands, total=clean(total), jamon=clean(jamon), asins=asin_ct,
     bbloss=bbloss[:20], periodo=f"{months[0]} → {months[-1]}",
+    bb_periodo=f"{last8[0]} → {last8[-1]}",
 )
 
 

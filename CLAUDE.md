@@ -72,7 +72,7 @@ fichero nuevo, hay que volver a ejecutar el script correspondiente **y después*
 | `canal.py` | `canal.json` | márgenes Cuperinox, FBM frente a FBA |
 | `vinfer_pl.py` | `vinfer_pl.json` | márgenes Vinfer |
 | `hendi.py` / `hendi_total.py` | — | márgenes Hendi y consolidado entre canales |
-| `ads.py` | `ads_summary.json` | publicidad frente a negocio |
+| `ads_maestro.py` | `ads_summary.json` | publicidad frente a negocio (lee `ads/maestro/`) |
 | `ads_pais.py` | `ads_pais.json` | publicidad por mercado |
 | `roi.py` | `roi.json` | ¿salió a cuenta subir la inversión? |
 | `b2b.py` | `b2b.json` | red comercial |
@@ -81,20 +81,37 @@ fichero nuevo, hay que volver a ejecutar el script correspondiente **y después*
 `parse_br.py` es el parser de los Business Report y `brands.py` la
 clasificación de marcas. Todo lo demás depende de esos dos.
 
+### Cuando llega un fichero nuevo
+
+**Se actualiza TODO lo que ese fichero pueda alimentar, no solo la pestaña
+obvia.** Es la queja que más veces ha hecho el dueño y tiene razón: él manda un
+Business Report y espera que el panel entero se mueva, no la primera pantalla.
+
+`actualizar.py` imprime, en cada ejecución, qué pasos han consumido el parcial
+más reciente y cuáles no **con el motivo**. Si un paso dice «revisar», es que
+nadie ha decidido si debería usarlo: hay que decidirlo, no ignorarlo.
+
+Un Business Report parcial alimenta hoy: `ritmo.py`, `asin_mes.py`, `inv.py`
+(velocidad de reposición), `ads_maestro.py` (venta contra la que se mide el
+TACOS) y la pestaña de **BuyBox perdido**. No alimenta los scripts de margen
+porque **el export por ASIN padre/hijo no trae SKU** — eso no se arregla con
+código, se arregla pidiendo el informe en español.
+
+**El nombre del fichero que manda el dueño es la fecha en que lo descarga, y
+los datos llegan hasta el día anterior.** `BusinessReport-30-11-26.csv` son
+datos hasta el **29**. Se guarda como `parcial/2026-11-29.csv`. Equivocarse en
+esto desplaza todos los €/día y los tramos del mes.
+
 **Dos agujeros conocidos en esta cadena:**
 
-- **`ads_summary.json` no lo genera nadie.** `ads.py` solo imprime por pantalla.
-  Ese JSON está hecho a mano y su ventana se quedó en el 15 de octubre (gasto) y
-  el 30 de septiembre (ventas). La pestaña de Publicidad publica, por tanto, un
-  número que no se puede volver a calcular. Es la deuda más peligrosa del repo.
-- **El panel no lee el informe maestro ni la estructura de campañas.**
-  `ads/maestro/` y `ads/estructura/` están versionados pero fuera del panel, así
-  que el presupuesto por campaña, el estado de entrega y el **porcentaje de
-  impresiones del top de búsquedas** no aparecen en ninguna pestaña. Esa última
-  columna es la que midió que en jamoneros se escapa más del 80 % de la demanda.
-
-Lo que cierra los dos de una vez es un `ads_maestro.py` que alimente la pestaña
-de Publicidad desde `ads/maestro/` y `ads/estructura/`.
+- ~~`ads_summary.json` no lo genera nadie.~~ **Resuelto:** lo genera
+  `ads_maestro.py` desde `ads/maestro/`, cruzando con la venta del mismo mes y
+  del mismo mercado. `ads.py` sigue existiendo pero solo imprime.
+- **`ads/estructura/` sigue fuera del panel.** El presupuesto por campaña, el
+  estado de entrega («Sin presupuesto» es la etiqueta de Amazon para tope
+  agotado) y el **porcentaje de impresiones del top de búsquedas** no aparecen
+  en ninguna pestaña. Esa última columna es la que midió que en jamoneros se
+  escapa más del 80 % de la demanda, y hoy solo vive en la conversación.
 
 ### Publicar
 
