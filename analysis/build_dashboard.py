@@ -35,6 +35,24 @@ _todo = [r for f in files for r in load(f)]
 HER.update(herencia(_todo))
 data = {m: read_month(f) for m, f in zip(months, files)}
 
+# El mes en curso entra en la serie como barra MARCADA, no como mes cerrado.
+# Se dejaba fuera "porque un mes a medias rompe la ventana comparable", y eso
+# es cierto para comparar, pero no para sumar: el resultado era que el total
+# del panel ignoraba 390.000 EUR de noviembre y la cabecera decia que el
+# periodo acababa en octubre. Se marca con parcial=True y dias, para que
+# ninguna comparacion lo trate como un mes entero.
+PATH_MES = dict(zip(months, files))
+PARCIALES = sorted(glob.glob('parcial/*.csv'))
+MES_PARCIAL, DIAS_PARCIAL = None, None
+if PARCIALES:
+    _b = os.path.basename(PARCIALES[-1])
+    _mes, DIAS_PARCIAL = _b[:7], int(_b[8:10])
+    if _mes not in months:                       # si ya cerro, manda el cerrado
+        MES_PARCIAL = _mes
+        months = months + [MES_PARCIAL]
+        PATH_MES[MES_PARCIAL] = PARCIALES[-1]
+        data[MES_PARCIAL] = read_month(PARCIALES[-1])
+
 def bucket(items):
     a = zero()
     for x in items:
@@ -54,16 +72,7 @@ asin_ct  = [len(data[m]) for m in months]
 # Incluye el parcial en curso: la BuyBox se pierde en campaña, que es justo
 # cuando el mes todavia no esta cerrado, asi que dejarlo fuera era mirar el
 # problema con dos meses de retraso.
-import glob as _g
-_par = sorted(_g.glob('parcial/*.csv'))
-if _par:
-    _pm = _par[-1].split('/')[-1][:7]            # AAAA-MM
-    _pd = _par[-1].split('/')[-1][8:10]          # dia de corte
-    data[_pm + ' (1-' + _pd + ')'] = read_month(_par[-1], 'ES')
-    months_bb = months[-8:] + [_pm + ' (1-' + _pd + ')']
-else:
-    months_bb = months[-8:]
-last8 = months_bb
+last8 = months[-9:] if MES_PARCIAL else months[-8:]
 agg = collections.defaultdict(lambda: dict(ses=0.0, uds=0.0, v=0.0, bbw=0.0, title='',
                                            brand='', skulist=set()))
 for m in last8:
@@ -92,6 +101,7 @@ payload = dict(
     brandOrder=brands, total=clean(total), jamon=clean(jamon), asins=asin_ct,
     bbloss=bbloss[:20], periodo=f"{months[0]} → {months[-1]}",
     bb_periodo=f"{last8[0]} → {last8[-1]}",
+    mesParcial=MES_PARCIAL, diasParcial=DIAS_PARCIAL,
 )
 
 
@@ -131,7 +141,7 @@ def flat(path, pais='ES'):
 # Espana: agregar los meses de 2026 a nivel ASIN
 _es = collections.defaultdict(lambda: dict(ses=0.0, uds=0.0, v=0.0, bbw=0.0, brand=''))
 for m in [x for x in months if x.startswith('2026')]:
-    for x in read_month(f'mensual/{m}.csv'):
+    for x in read_month(PATH_MES[m]):
         a = _es[x['child']]
         a['ses'] += x['ses']; a['uds'] += x['uds']; a['v'] += x['v']
         a['bbw'] += x['bb']*x['ses']; a['brand'] = x['brand']

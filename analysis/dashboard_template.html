@@ -241,6 +241,7 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
     <div><span>Meses</span> <b id="hN">—</b></div>
     <div><span>Acumulado</span> <b id="hV">—</b></div>
     <div><span>Base</span> <b>neto de IVA</b></div>
+    <div id="hAvisoP" hidden><span>Ojo</span> <b style="color:var(--warn)">el último mes va a medias</b></div>
     <div><span>Generado</span> <b id="hBuild" title="Si esta fecha no es la de la ultima actualizacion, estas viendo una copia en cache: recarga con Ctrl+Shift+R">__BUILD__</b></div>
   </div>
 </div></header>
@@ -650,7 +651,10 @@ const int = n => n==null ? '—' : n.toLocaleString('es-ES',G);
 const dec = (n,d=2) => n==null ? '—' : n.toLocaleString('es-ES',
   {minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:'always'});
 const MN = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const lbl = m => MN[+m.slice(5,7)-1]+" '"+m.slice(2,4);
+// El mes en curso lleva asterisco en toda la serie: suma, pero no es un mes
+// entero y no se puede comparar con uno. Sin la marca, la barra de noviembre
+// a 29 dias se lee como noviembre cerrado.
+const lbl = m => MN[+m.slice(5,7)-1]+" '"+m.slice(2,4) + (m===D.mesParcial ? '*' : '');
 const isQ4 = m => ['11','12'].includes(m.slice(5,7));
 const col = i => css(SC[i % SC.length]);
 
@@ -672,8 +676,14 @@ const off = new Set();
 /* ---------- header + KPIs ---------- */
 const M = D.months, T = D.total, N = M.length;
 const sum = (arr,k) => arr.reduce((s,a)=>s+a[k],0);
-$('#hPer').textContent = lbl(M[0])+' – '+lbl(M[N-1]);
-$('#hN').textContent = N;
+$('#hPer').textContent = lbl(M[0])+' – '+lbl(M[N-1])
+  + (D.mesParcial ? ` (días 1-${D.diasParcial})` : '');
+$('#hN').textContent = N + (D.mesParcial ? ' (1 en curso)' : '');
+if(D.mesParcial){
+  $('#hAvisoP').hidden = false;
+  $('#hAvisoP').querySelector('b').textContent =
+    `${lbl(D.mesParcial)} solo tiene ${D.diasParcial} días`;
+}
 $('#hV').textContent = eur(sum(T,'v'));
 
 /* ventana idéntica entre los dos últimos años presentes */

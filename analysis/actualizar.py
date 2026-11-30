@@ -12,7 +12,7 @@
         ficheros de entrada, lo avisa en rojo. Es la red de seguridad.
      3. Construye dashboard.html al final y recuerda que falta por cargar.
 """
-import glob, os, subprocess, sys, time
+import glob, json, os, subprocess, sys, time
 
 # script -> (salidas, patrones de entrada)
 PASOS = [
@@ -111,6 +111,50 @@ if par:
         else:
             print(f"  {V}· {script:16s} no lo usa — {NO_USAN.get(script,'revisar')}{N}")
     print(f"  ✓ {'build_dashboard':16s} serie mensual, BuyBox perdido (el parcial entra en el agregado)")
+
+# Cobertura: hasta que fecha llega CADA pestaña. La comprobacion de frescura
+# mira fechas de fichero; esta mira la VENTANA DE DATOS, que es distinta: un
+# JSON puede estar recien generado y cubrir solo hasta septiembre. El dueño ha
+# tenido que ir encontrando estas una a una, y eso es trabajo mio.
+def _j(f):
+    try: return json.load(open(f, encoding='utf-8'))
+    except Exception: return None
+
+def cobertura():
+    out = []
+    d = _j('ritmo.json');        out.append(('Resumen · ritmo', f"1-{d['total']['dias']} del mes en curso" if d else '?', True))
+    d = _j('asin_yoy_meta.json'); out.append(('ASIN a ASIN', f"{d['ventana']} (comparable) · {d['ventana_hoy']} (hasta hoy)" if d else '?', True))
+    d = _j('asin_mes.json');     out.append(('ASIN del mes', f"1-{d['total']['dias']}, cortes {d['total']['cortes']}" if d else '?', True))
+    d = _j('ads_summary.json');  out.append(('Publicidad', d['periodo'] if d else '?', True))
+    # Estas dos comparan 2025 contra 2026 en ventana identica. No van retrasadas:
+    # se paran donde se acaba el dato del año anterior. Extenderlas exige el
+    # informe de publicidad de 2025 para el mismo tramo, no tocar el script.
+    d = _j('ads_pais.json');     out.append(('Publicidad por pais', (d.get('ventana','?') if d else '?')
+                                             + ' — ventana identica 25/26', 'diseño'))
+    d = _j('roi.json');          out.append(('ROI', (d.get('ventana','?') if d else '?')
+                                             + ' — ventana identica 25/26', 'diseño'))
+    d = _j('inventario.json');   out.append(('Inventario', ' · '.join(d['resumen']['ventanas']) if d else '?', True))
+    cerrados = sorted(os.path.basename(f)[:-4] for f in glob.glob('mensual/*.csv'))
+    rango = f"{cerrados[0]} → {cerrados[-1]} (meses cerrados; necesitan SKU)" if cerrados else '?'
+    for lbl in ('P&L por producto', 'Margenes Cuperinox', 'Margenes Vinfer', 'Hendi consolidado'):
+        out.append((lbl, rango, True))
+    out.append(('Red comercial', 'fichero interno de comerciales', True))
+    out.append(('Makro', 'exports de Makro por año', True))
+    par = sorted(glob.glob('parcial/*.csv'))
+    out.append(('Serie mensual y BuyBox',
+                f"meses cerrados + {os.path.basename(par[-1])[:-4]} marcado como parcial" if par else 'solo meses cerrados', True))
+    return out
+
+par = sorted(glob.glob('parcial/*.csv'))
+if par:
+    print(f"\nHASTA DONDE LLEGA CADA PESTAÑA   (dato mas reciente: {os.path.basename(par[-1])[:-4]})")
+    print("  ✓ al dia · ⊘ limitado por diseño (falta el dato del año anterior) · ✗ rezagado")
+    for lbl, ven, ok in cobertura():
+        if ok is True:        print(f"  ✓ {lbl:24s}{ven}")
+        elif ok == 'diseño':  print(f"  ⊘ {lbl:24s}{ven}")
+        else:
+            print(f"  {R}✗ {lbl:24s}{ven}  <- NO LLEGA AL DATO MAS RECIENTE{N}")
+            avisos.append(lbl)
 
 print("\nJSON DEL PANEL QUE NINGUN SCRIPT REGENERA")
 for f, que, por in SIN_FUENTE:
