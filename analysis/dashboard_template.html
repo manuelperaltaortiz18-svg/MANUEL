@@ -239,7 +239,9 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <div class="hmeta">
     <div><span>Periodo</span> <b id="hPer">—</b></div>
     <div><span>Meses</span> <b id="hN">—</b></div>
-    <div><span>Acumulado</span> <b id="hV">—</b></div>
+    <div><span>Facturación 2026</span> <b id="hFac">—</b></div>
+    <div><span>Crecimiento</span> <b id="hCrec">—</b></div>
+    <div><span>Amazon ES acumulado</span> <b id="hV">—</b></div>
     <div><span>Base</span> <b>neto de IVA</b></div>
     <div id="hAvisoP" hidden><span>Ojo</span> <b style="color:var(--warn)">el último mes va a medias</b></div>
     <div><span>Generado</span> <b id="hBuild" title="Si esta fecha no es la de la ultima actualizacion, estas viendo una copia en cache: recarga con Ctrl+Shift+R">__BUILD__</b></div>
@@ -705,6 +707,23 @@ if(D.mesParcial){
     `${lbl(D.mesParcial)} solo tiene ${D.diasParcial} días`;
 }
 $('#hV').textContent = eur(sum(T,'v'));
+// La cabecera daba solo el acumulado de Amazon España en 23 meses, que no
+// significa nada para dirigir. Delante van las dos cifras de compañia: cuanto
+// factura el grupo y si crece, con la ventana y la cobertura a la vista.
+if(D.grupo){
+  const g = D.grupo;
+  $('#hFac').textContent = eur(g.facturacion);
+  $('#hFac').title = `Suma de los ${int((D.canales||[]).length)} canales con lo que lleva cargado `
+    + `cada uno. Ritmo anual ${eur(g.anual)}.`;
+  if(g.crec!=null){
+    const el = $('#hCrec');
+    el.textContent = (g.crec>=0?'+':'−')+dec(Math.abs(g.crec),1)+'%';
+    el.style.color = g.crec>=0 ? 'var(--good)' : 'var(--bad)';
+    el.title = `${g.ventana} de 2026 frente a ${g.ventana} de 2025, ventana idéntica. `
+      + `${eur(g.v25)} → ${eur(g.v26)}. Cubre el ${dec(g.cobertura,1)}% del negocio: `
+      + g.fuera.map(f=>`${f.canal} fuera (${f.motivo})`).join('; ') + '.';
+  } else { $('#hCrec').textContent = 'n/d'; }
+}
 
 /* ventana idéntica entre los dos últimos años presentes */
 const years = [...new Set(M.map(m=>m.slice(0,4)))].sort();
@@ -2163,6 +2182,26 @@ if(D.canales && D.canales.length){
          €/mes × 12 — <strong>suelo, no previsión</strong>: la mayoría de estas ventanas se
          paran antes de noviembre y diciembre</td>
        <td class="n"><strong>${eur(D.canalesMes*12)}</strong></td><td></td></tr></tbody>`;
+  if(D.grupo && D.grupo.crec!=null){
+    const g = D.grupo;
+    $('#canTab').insertAdjacentHTML('afterend', `
+      <div class="shead" style="margin-top:24px"><h2>Crecimiento de la compañía</h2>
+      <p>${g.ventana} de 2026 frente a ${g.ventana} de 2025, <strong>la misma ventana</strong>.
+      Solo entran los canales con los dos años mes a mes, que son el
+      <strong>${dec(g.cobertura,1)}%</strong> del negocio.</p></div>
+      <div class="scroll"><table><thead><tr><th>Canal</th><th>2025</th><th>2026</th>
+      <th>Variación</th></tr></thead><tbody>`
+      + g.canales.map(c=>`<tr><td><strong>${c.canal}</strong></td>
+        <td class="n">${eur(c.v25)}</td><td class="n">${eur(c.v26)}</td>
+        <td class="n"><span class="pill ${c.pct<0?'b':c.pct<10?'w':'g'}">${
+          (c.pct>=0?'+':'−')+dec(Math.abs(c.pct),1)}%</span></td></tr>`).join('')
+      + `<tr class="tot"><td>Total</td><td class="n">${eur(g.v25)}</td>
+         <td class="n">${eur(g.v26)}</td><td class="n"><span class="pill ${
+           g.crec<0?'b':'g'}">${(g.crec>=0?'+':'−')+dec(Math.abs(g.crec),1)}%</span></td></tr>`
+      + g.fuera.map(f=>`<tr><td>${f.canal}</td><td colspan="3" style="color:var(--ink-3)">
+         fuera de la comparación — ${f.motivo}</td></tr>`).join('')
+      + '</tbody></table></div>');
+  }
   $('#canNota').innerHTML = `Falta por cargar: <strong>${(D.canalesFalta||[]).join(', ')}</strong>.
     <br>El ritmo de ${eur(D.canalesMes)}/mes <strong>no se multiplica por 12</strong>: noviembre y
     diciembre son el 34 % del año y el 45 % de Cuperinox, y la mayoría de estas ventanas se paran

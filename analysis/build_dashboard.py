@@ -233,6 +233,54 @@ payload['canales'] = canales
 payload['canalesMes'] = round(sum(c['vmes'] for c in canales))
 payload['canalesFalta'] = ['Miravia', 'Leroy Merlin', 'Carrefour', 'Ecommerce propio']
 
+# ---------- cifras de compañia, para la cabecera ----------
+# La cabecera daba "Acumulado 4,7 M", que era Amazon España en 23 meses: un
+# numero que no significa nada para dirigir. Lo que hace falta arriba es la
+# facturacion del grupo y si crece o no. El crecimiento se calcula en VENTANA
+# IDENTICA y solo con los canales que tienen los dos años mes a mes; los que
+# no, se declaran fuera con su motivo en vez de colarse con una estimacion.
+_IVA_M = dict(ES=1.21, FR=1.20, IT=1.22, DE=1.19, NL=1.21)
+
+def _amz_hasta(carpeta, pais, anio, hasta):
+    t, n = 0.0, 0
+    for i in range(1, hasta + 1):
+        f = f'{carpeta}/{anio}-{i:02d}.csv'
+        if os.path.exists(f):
+            t += sum(r['sales'] for r in load(f)) / _IVA_M[pais]; n += 1
+    return t, n
+
+_b2b = _jload('b2b.json')
+_H = min([_b2b['cierre'][str(max(int(x) for x in _b2b['total']))]] if _b2b else [10]) or 10
+_comp, _fuera = [], []
+for _nom, _carp, _pa in (('Amazon España', 'mensual', 'ES'), ('Amazon Francia', 'fr/mensual', 'FR'),
+                         ('Amazon Italia', 'it/mensual', 'IT'), ('Amazon Alemania', 'de/mensual', 'DE')):
+    a, na = _amz_hasta(_carp, _pa, 2025, _H)
+    c, nc = _amz_hasta(_carp, _pa, 2026, _H)
+    if na == _H and nc == _H: _comp.append((_nom, a, c))
+    else: _fuera.append((_nom, 'sin los dos años mes a mes'))
+if _b2b:
+    _comp.append(('Red comercial + web B2B',
+                  sum(_b2b['mensual']['2025'][:_H]), sum(_b2b['mensual']['2026'][:_H])))
+_mk = _jload('makro.json')
+if _mk: _fuera.append(('Makro / Metro', 'solo totales anuales, sin desglose mensual'))
+
+_v25 = sum(x[1] for x in _comp); _v26 = sum(x[2] for x in _comp)
+_mesesn = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
+           'septiembre','octubre','noviembre','diciembre']
+_vm_comp = sum(c['vmes'] for c in canales
+               if not any(f[0].split(' / ')[0].split('Amazon ')[-1] in c['canal'] for f in _fuera))
+payload['grupo'] = dict(
+    facturacion=round(sum(c['v'] for c in canales)),
+    vmes=payload['canalesMes'],
+    anual=round(payload['canalesMes'] * 12),
+    crec=round(100 * (_v26 / _v25 - 1), 1) if _v25 else None,
+    v25=round(_v25), v26=round(_v26),
+    ventana=f"enero–{_mesesn[_H-1]}",
+    canales=[dict(canal=n, v25=round(a), v26=round(c),
+                  pct=round(100*(c/a-1), 1) if a else None) for n, a, c in _comp],
+    fuera=[dict(canal=n, motivo=m) for n, m in _fuera],
+    cobertura=round(100 * _vm_comp / payload['canalesMes'], 1) if payload['canalesMes'] else 0)
+
 for _k, _f in (('asinYoY','asin_yoy.json'), ('asinYoyMeta','asin_yoy_meta.json'), ('asinFR','asin_yoy_fr.json'), ('inv','inventario.json'), ('pnl','pnl.json'), ('canal','canal.json'), ('vinfer','vinfer_pl.json'), ('adsYoY','ads_yoy.json'), ('adsAsin','ads_asin_2025.json'), ('roi','roi.json'), ('ritmo','ritmo.json'), ('asinMes','asin_mes.json'), ('adsPais','ads_pais.json'), ('b2b','b2b.json'), ('makro','makro.json'), ('paises','paises.json')):
     try:
         payload[_k] = json.load(open(_f, encoding='utf-8'))
