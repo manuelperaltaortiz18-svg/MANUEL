@@ -1494,9 +1494,24 @@ if(D.asinYoY && D.asinYoY.length){
   $('#ayoySec').hidden = false;
   let pais = 'ES', shown = 40, sortK = 'u1', sortAsc = false;
 
+  // Un mercado por boton, todos con la MISMA logica: euros en ventana identica
+  // y descomposicion de causa. Antes Francia entraba por otro camino, con un
+  // bloque de 12 meses contra uno de 8, y el propio panel avisaba de que "los
+  // euros no son comparables". Ahora salen de paises.json, que solo compara los
+  // meses presentes en los dos años.
+  const MK = {};
+  (D.paises || []).forEach(p => { if (p.asins && p.asins.length) MK[p.pais] = p; });
   const ES_ROWS = D.asinYoY, FR_ROWS = D.asinFR || [];
-  const paises = [['ES','España · € a ventana idéntica']].concat(
-    FR_ROWS.length ? [['FR','Francia · cuota del país']] : []);
+  // España se queda con asin_yoy.json y NO con paises.json: su ventana llega
+  // mas lejos (incluye el parcial de noviembre cuando tiene pareja) y es la
+  // unica que trae el nivel "2026 hasta hoy" y la columna de SKU. paises.json
+  // solo compara meses cerrados, que es lo que necesitan los demas mercados.
+  MK['España'] = {asins: ES_ROWS, pais: 'España',
+    comp: (D.asinYoyMeta ? {ventana: D.asinYoyMeta.ventana, a0: '2025', a1: '2026'} : null)};
+  const paises = Object.keys(MK).map(k => [k, MK[k].comp
+      ? `${k} · ${MK[k].comp.ventana} ${MK[k].comp.a0}/${MK[k].comp.a1}`
+      : `${k} · ventana idéntica`]);
+  pais = paises[0][0];
   $('#ayoyPais').innerHTML = paises.map(([k,n])=>
     `<button data-p="${k}" aria-pressed="${k===pais}">${n}</button>`).join('');
   const pintaOrden = () => $('#ayoyOrden').innerHTML = ORDENES.map(([k,n])=>
@@ -1514,7 +1529,7 @@ if(D.asinYoY && D.asinYoY.length){
   // cargados y SIN comparar, porque no hay contra que comparar.
   let vhoy = false;
   const META = D.asinYoyMeta || {};
-  const pintaVentana = () => $('#ayoyVentana').innerHTML = [
+  const pintaVentana = () => $('#ayoyVentana').innerHTML = (pais !== 'España') ? '' : [
       [false, 'Ventana comparable', META.ventana || ''],
       [true,  '2026 hasta hoy',     META.ventana_hoy || '']
     ].map(([k,n,t])=>`<button data-v="${k}" aria-pressed="${k===vhoy}" title="${t}">${n}</button>`).join('');
@@ -1525,16 +1540,15 @@ if(D.asinYoY && D.asinYoY.length){
   };
   pintaVentana();
 
-  const rowsOf = () => pais==='ES' ? ES_ROWS : FR_ROWS;
-  const fmtD  = v => pais==='ES' ? (v>=0?'+':'−')+eur(Math.abs(v))
-                                 : (v>=0?'+':'−')+dec(Math.abs(v),1)+' p';
+  const rowsOf = () => (MK[pais] && MK[pais].asins) || ES_ROWS;
+  const fmtD  = v => (v>=0?'+':'−')+eur(Math.abs(v));
 
   function fill(){
     const rs = rowsOf();
     const marcas = [...new Set(rs.map(r=>r.brand))].sort();
     $('#ayoyMarca').innerHTML = '<option value="">Todas las marcas</option>' +
       marcas.map(m=>`<option>${m}</option>`).join('');
-    const causas = pais==='ES' ? [...new Set(rs.map(r=>r.causa))].sort() : [];
+    const causas = [...new Set(rs.map(r=>r.causa).filter(Boolean))].sort();
     $('#ayoyCausa').innerHTML = '<option value="">Cualquier causa</option>' +
       causas.map(c=>`<option>${c}</option>`).join('');
     $('#ayoyCausa').disabled = !causas.length;
@@ -1588,7 +1602,7 @@ if(D.asinYoY && D.asinYoY.length){
   }
   function render(){
     pintaSub();
-    const cols = pais==='ES' ? COLS_ES : COLS_FR;
+    const cols = COLS_ES;   // mismo formato en todos los mercados
     const all = filtered().map(vista), rs = all.slice(0, shown);
     const maxAbs = Math.max(1, ...all.map(r=>Math.abs(r.d)));
     const maxU   = Math.max(1, ...all.map(r=>r.u1||0));
@@ -1648,12 +1662,14 @@ if(D.asinYoY && D.asinYoY.length){
   $('#ayoyPais').onclick = e=>{
     const b = e.target.closest('button'); if(!b) return;
     pais = b.dataset.p; shown = 40; sortK = 'u1'; sortAsc = false;
+    if(pais !== 'España') vhoy = false;
+    pintaVentana();
     [...$('#ayoyPais').children].forEach(x=>x.setAttribute('aria-pressed', x.dataset.p===pais));
     fill(); setSub(); pintaOrden(); render();
   };
 
   function setSub(){
-    if(pais==='ES'){
+    if(true){
       const up = ES_ROWS.filter(r=>r.d>0), dn = ES_ROWS.filter(r=>r.d<0);
       const VEN = (D.asinYoyMeta && D.asinYoyMeta.ventana) || 'misma ventana';
       $('#ayoySub').innerHTML = `<strong>${VEN}</strong> de 2025 frente a ${VEN} de 2026, misma
@@ -2098,7 +2114,9 @@ if(D.paises && D.paises.length){
     $('#paiNota').innerHTML = `El peso de nov+dic <strong>no es igual en cada mercado</strong>:
       34,2 % en España y 22,4 % en Francia. Por eso no se puede extrapolar la estacionalidad de
       uno a otro — se intentó y dio un +14 % que no existía. Las sesiones van con
-      <strong>máximo por ASIN hijo</strong>, no sumadas.`;
+      <strong>máximo por ASIN hijo</strong>, no sumadas.
+      <br>El <strong>ASIN a ASIN de este mercado</strong> está en su propia pestaña: ahí se
+      cambia de país con el mismo selector y sale qué producto sube y cuál baja, con la causa.`;
   };
   $('#paiSel').addEventListener('click', e=>{
     const b = e.target.closest('button'); if(!b) return; sel = +b.dataset.i; pinta();
