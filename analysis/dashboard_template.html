@@ -238,12 +238,12 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <div class="mark">Panel Marketplace</div>
   <div class="hmeta">
     <div><span>Periodo</span> <b id="hPer">—</b></div>
-    <div><span>Meses</span> <b id="hN">—</b></div>
+
     <div><span>Facturación 2026</span> <b id="hFac">—</b></div>
     <div><span>Crecimiento</span> <b id="hCrec">—</b></div>
-    <div><span>Amazon ES acumulado</span> <b id="hV">—</b></div>
+
     <div><span>Base</span> <b>neto de IVA</b></div>
-    <div id="hAvisoP" style="display:none"><span>Ojo</span> <b style="color:var(--warn)">—</b></div>
+
     <div><span>Generado</span> <b id="hBuild" title="Si esta fecha no es la de la ultima actualizacion, estas viendo una copia en cache: recarga con Ctrl+Shift+R">__BUILD__</b></div>
   </div>
 </div></header>
@@ -700,16 +700,8 @@ const M = D.months, T = D.total, N = M.length;
 const sum = (arr,k) => arr.reduce((s,a)=>s+a[k],0);
 $('#hPer').textContent = lbl(M[0])+' – '+lbl(M[N-1])
   + (D.mesParcial ? ` (días 1-${D.diasParcial})` : '');
-$('#hN').textContent = N + (D.mesParcial ? ' (1 en curso)' : '');
-// Solo se muestra si de verdad hay un mes a medias. El atributo hidden no
-// basta: la hoja de estilos de la pagina publicada lo pisa, y el aviso seguia
-// visible con noviembre ya cerrado.
-if(D.mesParcial){
-  $('#hAvisoP').style.display = '';
-  $('#hAvisoP').querySelector('b').textContent =
-    `${lbl(D.mesParcial)} solo tiene ${D.diasParcial} días`;
-}
-$('#hV').textContent = eur(sum(T,'v'));
+
+
 // La cabecera daba solo el acumulado de Amazon España en 23 meses, que no
 // significa nada para dirigir. Delante van las dos cifras de compañia: cuanto
 // factura el grupo y si crece, con la ventana y la cobertura a la vista.
