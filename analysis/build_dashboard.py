@@ -122,7 +122,14 @@ _et_es = (f"ene–{MESES_ES_N[int(_m26[-1][5:7])-1][:3]} 2026"
 
 MERCADOS = [
     ('España',   None,                  _n_es,  _et_es,                   'ES'),
-    ('Francia',  'fr/br_fr_2026ytd.csv',  8.1,  'ene–3 sep 2026',         'FR'),
+    # Francia se compone de tres piezas: el bloque ene-3 sep y los meses sueltos
+    # de septiembre y octubre. Los dias 1 a 3 de septiembre estan en el bloque Y
+    # en el mes, asi que se descuentan prorrateando septiembre entre sus 30 dias:
+    # 2.485 EUR sobre 205.910, un 1,2%. Es un ajuste, no una estimacion de venta:
+    # el error posible es de unos cientos de euros y bloquear el mercado entero
+    # por eso seria peor. Se cierra exacto el dia que llegue un export ene-agosto.
+    ('Francia',  ['fr/br_fr_2026ytd.csv', 'fr/mensual/2026-09.csv',
+                  'fr/mensual/2026-10.csv'], 10.0, 'ene–oct 2026', 'FR'),
     ('Italia',   'it/br_it.csv',         20.2,  '1 ene 2025 – 6 sep 2026', 'IT'),
     ('Alemania', 'de/br_de.csv',         20.2,  '1 ene 2025 – 6 sep 2026', 'DE'),
 ]
@@ -164,7 +171,20 @@ ES = [dict(brand=a['brand'], ses=a['ses'], uds=a['uds'], v=a['v'],
 mercados = []
 for nombre, path, meses, etiqueta, pais in MERCADOS:
     try:
-        items = ES if path is None else flat(path, pais)
+        if path is None:
+            items = ES
+        elif isinstance(path, list):
+            items = []
+            for _p in path:
+                items += flat(_p, pais)
+            # descontar el solape: los dias 1-3 de septiembre van en el bloque
+            # y tambien en el mes suelto
+            _sep = [x for x in flat('fr/mensual/2026-09.csv', pais)]
+            _dup = 3/30.0
+            items.append(dict(brand='(ajuste solape 1-3 sep)', ses=0.0, uds=0.0,
+                              v=-sum(x['v'] for x in _sep)*_dup, bb=0.0))
+        else:
+            items = flat(path, pais)
     except FileNotFoundError:
         continue
     d = mercado(items, meses); d['nombre'] = nombre; d['etiqueta'] = etiqueta
