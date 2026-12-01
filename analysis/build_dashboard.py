@@ -126,9 +126,27 @@ MERCADOS = [
     # (bloque ene-3 sep + sep + oct, descontando tres dias prorrateados) resulto
     # quedarse a 689 EUR del dato real, un 0,41%: el prorrateo era bueno, pero
     # ahora no hace falta.
-    ('Francia',  sorted(glob.glob('fr/mensual/2026-*.csv')), 10.0, 'ene–oct 2026', 'FR'),
-    ('Italia',   'it/br_it.csv',         20.2,  '1 ene 2025 – 6 sep 2026', 'IT'),
-    ('Alemania', 'de/br_de.csv',         20.2,  '1 ene 2025 – 6 sep 2026', 'DE'),
+]
+
+# Cada mercado usa sus meses sueltos de 2026 si los hay, y si no el bloque
+# antiguo. Lo contrario era lo que pasaba hasta ahora: Francia ya tenia 22
+# meses cargados y la pestaña de Mercados seguia enseñando un bloque de 20
+# meses mezclados de 2025 y 2026, con un EUR/mes que no significaba nada.
+def _mercado_auto(nombre, carpeta, bloque, meses_bloque, etq_bloque, pais):
+    ms = sorted(glob.glob(f'{carpeta}/2026-*.csv'))
+    if ms:
+        ult = os.path.basename(ms[-1])[5:7]
+        etq = f"ene–{MESES_ES_N[int(ult)-1][:3]} 2026"
+        return (nombre, ms, float(len(ms)), etq, pais)
+    return (nombre, bloque, meses_bloque, etq_bloque, pais)
+
+MERCADOS += [
+    _mercado_auto('Francia',  'fr/mensual', 'fr/br_fr_2026ytd.csv', 8.1,
+                  'ene–3 sep 2026', 'FR'),
+    _mercado_auto('Italia',   'it/mensual', 'it/br_it.csv', 20.2,
+                  '1 ene 2025 – 6 sep 2026', 'IT'),
+    _mercado_auto('Alemania', 'de/mensual', 'de/br_de.csv', 20.2,
+                  '1 ene 2025 – 6 sep 2026', 'DE'),
 ]
 
 def mercado(items, meses):

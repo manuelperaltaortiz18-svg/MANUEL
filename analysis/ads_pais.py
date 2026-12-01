@@ -27,6 +27,29 @@ def leer(p):
 
 A, B = leer(F25), leer(F26)
 
+# Venta total del mercado, para poder dar TACOS y no solo ACOS. Hasta ahora
+# esta pestaña no tenia denominador: decia cuanto rinde el anuncio, no cuanto
+# pesa la publicidad sobre el negocio del pais. Ahora hay serie mensual por
+# mercado, asi que se puede. Va en BRUTO, como todo lo de publicidad (regla 1),
+# y se limita a los mismos meses que cubre el informe de ads: ene-oct.
+import glob as _g, os as _o
+from parse_br import load as _load
+CARPETA = {'AMAZON_ES': 'mensual', 'UAMAZON_FR': 'fr/mensual',
+           'AMAZON_IT': 'it/mensual', 'AMAZON_DE': 'de/mensual',
+           'AMAZON_NL': 'nl/mensual'}
+
+def venta_mercado(code, anio):
+    """Venta bruta del mercado en ene-oct de ese año, si hay meses sueltos."""
+    carp = CARPETA.get(code)
+    if not carp: return None
+    tot, n = 0.0, 0
+    for i in range(1, 11):
+        f = f'{carp}/{anio}-{i:02d}.csv'
+        if not _o.path.exists(f): continue
+        tot += sum(r['sales'] for r in _load(f))     # bruto
+        n += 1
+    return dict(v=round(tot), meses=n) if n else None
+
 def mix(d):
     v = d['vp'] + d['vh']
     return dict(c=round(d['c'], 2), cl=int(d['cl']), im=int(d['im']),
@@ -57,7 +80,17 @@ for p in paises:
         if (b or a)['c'] < 10: continue
         marcas.append(dict(marca=m.title(), eq=EQUILIBRIO.get(m),
                            a=mix(a) if a else None, b=mix(b) if b else None))
-    OUT.append(dict(code=p, nombre=NOMBRE.get(p, p), a=mix(tot(A)), b=mix(t26), marcas=marcas))
+    v25, v26 = venta_mercado(p, 2025), venta_mercado(p, 2026)
+    tac = None
+    if v26 and v26['v']:
+        tac = dict(v26=v26['v'], meses=v26['meses'], tacos=round(100*t26['c']/v26['v'], 2),
+                   cob=round(100*(t26['vp']+t26['vh'])/v26['v'], 1))
+        if v25 and v25['v']:
+            tac['v25'] = v25['v']
+            tac['tacos25'] = round(100*tot(A)['c']/v25['v'], 2)
+            tac['crec'] = round(100*(v26['v']/v25['v']-1), 1)
+    OUT.append(dict(code=p, nombre=NOMBRE.get(p, p), a=mix(tot(A)), b=mix(t26),
+                    marcas=marcas, tacos=tac))
 
 json.dump(dict(ventana=VENTANA, paises=OUT), open('ads_pais.json', 'w'),
           ensure_ascii=False, indent=1)

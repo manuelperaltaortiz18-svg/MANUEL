@@ -1767,7 +1767,10 @@ if(D.adsPais && D.adsPais.paises && D.adsPais.paises.length){
     const o = PS.find(x => x.code===selP), a = o.a, b = o.b;
     const d2 = (n,o_) => (n!=null && o_!=null) ? dSpan(pct(n,o_)) : '';
     $('#apHead').innerHTML = `Ventana <strong>${VEN}</strong> en los dos años, idéntica, para que
-      la comparación sea limpia. El ACOS incluye el arrastre a otros productos del catálogo.`;
+      la comparación sea limpia. El ACOS incluye el arrastre a otros productos del catálogo.`
+      + (o.tacos ? ` El <strong>TACOS</strong> mide lo que pesa la publicidad sobre
+        <strong>todo</strong> el negocio del país, no solo sobre lo que el anuncio se atribuye:
+        es la cifra que dice si el mercado depende de la inversión o vende solo.` : '');
     $('#apKpis').innerHTML = [
       ['Gasto',            eur(b.c),                        d2(b.c, a&&a.c)],
       ['Venta atribuida',  eur(b.v),                        d2(b.v, a&&a.v)],
@@ -1775,7 +1778,20 @@ if(D.adsPais && D.adsPais.paises && D.adsPais.paises.length){
       ['ACOS',             b.acos!=null?dec(b.acos,1)+'%':'—',  a&&a.acos!=null?`2025: ${dec(a.acos,1)}%`:''],
       ['CPC',              b.cpc!=null?dec(b.cpc,3)+' €':'—',   a&&a.cpc!=null?`2025: ${dec(a.cpc,3)} €`:''],
       ['Arrastre',         b.halo!=null?dec(b.halo,1)+'%':'—',  'de la venta atribuida']
-    ].map(([k,v,d]) => `<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div>
+    ].concat(o.tacos ? [
+      // TACOS: lo que pesa la publicidad sobre TODO el negocio del pais, no
+      // solo sobre lo que atribuye el anuncio. Hasta que no hubo serie mensual
+      // por mercado no habia denominador y esta pestaña solo daba ACOS.
+      ['TACOS', dec(o.tacos.tacos,2)+'%',
+        (o.tacos.tacos25!=null ? `2025: ${dec(o.tacos.tacos25,2)}%` : '')
+        + ` · sobre ${eur(o.tacos.v26)} de venta`],
+      ['Venta del mercado', eur(o.tacos.v26),
+        (o.tacos.crec!=null
+          ? `${o.tacos.crec>=0?'+':'−'}${dec(Math.abs(o.tacos.crec),1)}% frente a ${eur(o.tacos.v25)}`
+          : `${o.tacos.meses} meses`)],
+      ['Venta que pasa por ads', dec(o.tacos.cob,1)+'%', 'el resto es orgánica']
+    ] : [])
+     .map(([k,v,d]) => `<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div>
       <div class="d">${d||''}</div></div>`).join('');
 
     const M = o.marcas.filter(m => m.b);
