@@ -155,6 +155,41 @@ Añadir `ID del producto convertido`, `Nombre del producto convertido`,
 
 ---
 
+## 4 ter. Mercados exteriores (Francia, Italia, Alemania, P. Bajos)
+
+**Pedirlos SIEMPRE mes a mes, desde enero de 2025.** No «un export por año», que
+es lo que se pidió durante semanas: cuesta lo mismo y vale mucho más.
+
+Lo que desbloquea el mes a mes, y que un bloque anual no da nunca:
+
+| | Con bloque anual | Con meses sueltos |
+|---|---|---|
+| Interanual en ventana idéntica | no | **sí** |
+| Estacionalidad del mercado | no | **sí** |
+| Ritmo del mes en curso | no | **sí** |
+| Detectar un mes roto | no | **sí** |
+
+**Por qué importa, con número:** en España, noviembre y diciembre son el
+**34,2 %** del año. Comparar un ene–oct contra un año entero resta dos tercios
+contra el total y da una caída que no existe. Pasó con Francia el 1 de
+diciembre de 2026: salió −10 % y, aplicando la estacionalidad española, lo más
+probable es que sea **positivo**. No se puede saber sin los meses.
+
+**Dónde va:** `fr/mensual/AAAA-MM.csv`, `it/mensual/…`, `de/mensual/…`
+
+**Ojo con los bloques antiguos.** Los de Francia excluyen los ASIN sin ventas:
+168 filas frente a 339 de un solo mes. **No están truncados** — comprobado el 1
+de diciembre de 2026 contra 2025 entero en formato nuevo: 274.258 € y 17.218
+uds, idéntico al euro. En dinero son fiables; en recuento de ASIN del catálogo,
+no.
+
+**Solapes.** Un bloque que acaba el 3 de septiembre más el mes de septiembre
+entero cuenta dos veces esos tres días. Si el solape es pequeño se descuenta
+prorrateando y **se deja anotado en el código**; si es grande, se pide el
+bloque que lo evita.
+
+---
+
 ## 5. Makro / Metro
 
 **Ruta:** panel de vendedor de Makro → Sold Products → Export
