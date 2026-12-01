@@ -249,15 +249,37 @@ def _amz_hasta(carpeta, pais, anio, hasta):
             t += sum(r['sales'] for r in load(f)) / _IVA_M[pais]; n += 1
     return t, n
 
+# La ventana comun es el mes mas alto que TODOS los canales comparables tienen
+# en los dos años. Estaba fijada por el cierre de B2B, y en cuanto B2B llego a
+# noviembre mientras Francia e Italia iban por octubre, los dos mercados se
+# habrian caido de la comparacion sin que nadie lo viera. Ahora se calcula.
+_CANDIDATOS = [('Amazon España', 'mensual', 'ES'), ('Amazon Francia', 'fr/mensual', 'FR'),
+               ('Amazon Italia', 'it/mensual', 'IT'), ('Amazon Alemania', 'de/mensual', 'DE')]
 _b2b = _jload('b2b.json')
-_H = min([_b2b['cierre'][str(max(int(x) for x in _b2b['total']))]] if _b2b else [10]) or 10
+
+def _tope(carpeta):
+    """Ultimo mes con los DOS años presentes, 0 si no hay serie."""
+    n = 0
+    for i in range(1, 13):
+        if os.path.exists(f'{carpeta}/2025-{i:02d}.csv') and os.path.exists(f'{carpeta}/2026-{i:02d}.csv'):
+            n = i
+        else:
+            break
+    return n
+
+_topes = {n: _tope(c) for n, c, _ in _CANDIDATOS}
+if _b2b:
+    _topes['Red comercial + web B2B'] = min(_b2b['cierre']['2025'], _b2b['cierre']['2026'])
+_vivos = {n: t for n, t in _topes.items() if t > 0}
+_H = min(_vivos.values()) if _vivos else 0
+
 _comp, _fuera = [], []
-for _nom, _carp, _pa in (('Amazon España', 'mensual', 'ES'), ('Amazon Francia', 'fr/mensual', 'FR'),
-                         ('Amazon Italia', 'it/mensual', 'IT'), ('Amazon Alemania', 'de/mensual', 'DE')):
-    a, na = _amz_hasta(_carp, _pa, 2025, _H)
-    c, nc = _amz_hasta(_carp, _pa, 2026, _H)
-    if na == _H and nc == _H: _comp.append((_nom, a, c))
-    else: _fuera.append((_nom, 'sin los dos años mes a mes'))
+for _nom, _carp, _pa in _CANDIDATOS:
+    if _topes.get(_nom, 0) < _H:
+        _fuera.append((_nom, 'sin los dos años mes a mes')); continue
+    a, _ = _amz_hasta(_carp, _pa, 2025, _H)
+    c, _ = _amz_hasta(_carp, _pa, 2026, _H)
+    _comp.append((_nom, a, c))
 if _b2b:
     _comp.append(('Red comercial + web B2B',
                   sum(_b2b['mensual']['2025'][:_H]), sum(_b2b['mensual']['2026'][:_H])))
