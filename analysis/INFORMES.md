@@ -283,6 +283,51 @@ mes. Si cambia otra vez, se añade un tramo ahí y se anota en esta tabla.
 
 ---
 
+## 7 ter. Costes: lo que hace falta para cerrar márgenes
+
+Medido el 1 de diciembre de 2026. El panel cubre bien la **venta** y mal el
+**margen**: hoy solo el 33 % de la venta de Amazon España tiene coste
+declarado, y fuera de Amazon España casi nada.
+
+| Canal | €/mes | % grupo | Coste disponible |
+|---|---|---|---|
+| Amazon España | 234.349 € | 60,9 % | 33 % |
+| Red comercial + web B2B | 76.198 € | 19,8 % | **ninguno** |
+| Makro / Metro | 37.755 € | 9,8 % | 74 %, solo Hendi |
+| Amazon Francia | 20.660 € | 5,4 % | **ninguno** |
+| Amazon Italia | 12.611 € | 3,3 % | **ninguno** |
+| Amazon Alemania | 3.280 € | 0,9 % | **ninguno** |
+
+Dentro de Amazon España, por marca:
+
+| Marca | Venta 2026 | % canal | Cobertura |
+|---|---|---|---|
+| **Arcos** | 1.329.275 € | 51,7 % | **1 %** |
+| Cuperinox | 695.921 € | 27,1 % | 54 % |
+| Hendi | 282.389 € | 11,0 % | 97 % |
+| Vinfer | 252.875 € | 9,8 % | 67 % |
+
+**Qué hace falta, en este orden:**
+
+1. **Compra de Arcos.** Es la mitad del negocio y está al 1 %. Formato ideal:
+   export del ERP con `fecha · referencia · descripción · uds · precio
+   unitario neto`, todo 2026 en un fichero. Si el precio ya lleva descontado
+   rappel, pronto pago y portes, decirlo: cambia el margen varios puntos.
+2. **Tarifas FBA reales** de los 12 SKU de Cuperinox donde se asume 3,30 €.
+3. **Coste de envío FBM** por referencia o por tramo de peso. Hoy se asume
+   3,39 € plano, que es el dato más grueso del modelo.
+4. **Resto de Cuperinox y de Vinfer**, para subir del 54 % y del 67 %.
+5. **Coste de los mercados exteriores.** Los productos son los mismos, pero no
+   el coste de servirlos: la comisión de referencia y la tarifa FBA cambian por
+   mercado. Basta una tabla de tarifas por país, no hay que repetir compras.
+6. **B2B y Makro**, que hoy no tienen margen en ninguna parte.
+
+**Lo que NO hace falta pedir:** el coste por SKU vía Business Report. El eje es
+el ASIN y el coste se cuelga del ASIN heredando del histórico, como ya hace
+`pl.py`.
+
+---
+
 ## 8. Lo que hace falta y no está
 
 - **Costes de Arcos.** Es el 44 % de la venta y el 24 % del gasto publicitario,

@@ -242,7 +242,7 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
     <div><span>Acumulado</span> <b id="hV">—</b></div>
     <div><span>Base</span> <b>neto de IVA</b></div>
     <div id="hAvisoP" hidden><span>Ojo</span> <b style="color:var(--warn)">el último mes va a medias</b></div>
-    <div><span>Generado</span> <b id="hBuild" title="Si esta fecha no es la de la ultima actualizacion, estas viendo una copia en cache: recarga con Ctrl+Shift+R">01-Dec-2026 02:26</b></div>
+    <div><span>Generado</span> <b id="hBuild" title="Si esta fecha no es la de la ultima actualizacion, estas viendo una copia en cache: recarga con Ctrl+Shift+R">01-Dec-2026 02:30</b></div>
   </div>
 </div></header>
 
@@ -2155,8 +2155,14 @@ if(D.canales && D.canales.length){
       <td class="n">${dec(c.meses,1)}</td><td class="n">${eur(c.v)}</td>
       <td class="n"><strong>${eur(c.vmes)}</strong></td>
       <td class="n">${dec(100*c.vmes/D.canalesMes,1)}%</td></tr>`).join('')
-    + `<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td>
-       <td class="n">${eur(D.canalesMes)}</td><td class="n">100%</td></tr></tbody>`;
+    + `<tr class="tot"><td>Total</td><td></td><td></td>
+       <td class="n">${dec(C.reduce((a,c)=>a+c.meses,0)/C.length,1)}</td>
+       <td class="n">${eur(C.reduce((a,c)=>a+c.v,0))}</td>
+       <td class="n">${eur(D.canalesMes)}</td><td class="n">100%</td></tr>
+       <tr class="tot"><td>Ritmo anual</td><td colspan="4" style="color:var(--ink-3)">
+         €/mes × 12 — <strong>suelo, no previsión</strong>: la mayoría de estas ventanas se
+         paran antes de noviembre y diciembre</td>
+       <td class="n"><strong>${eur(D.canalesMes*12)}</strong></td><td></td></tr></tbody>`;
   $('#canNota').innerHTML = `Falta por cargar: <strong>${(D.canalesFalta||[]).join(', ')}</strong>.
     <br>El ritmo de ${eur(D.canalesMes)}/mes <strong>no se multiplica por 12</strong>: noviembre y
     diciembre son el 34 % del año y el 45 % de Cuperinox, y la mayoría de estas ventanas se paran
