@@ -272,6 +272,17 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <p class="note" id="ritNota"></p>
 </section>
 
+<section id="paiSec" data-tab="paises" data-ord="1" hidden>
+  <div class="shead">
+    <h2 id="paiTit">Por país</h2>
+    <p id="paiSub"></p>
+  </div>
+  <div class="bar"><div class="seg" id="paiSel" role="group" aria-label="Mercado"></div></div>
+  <div id="paiKpis" class="kpis"></div>
+  <div class="scroll"><table id="paiTab"></table></div>
+  <p class="note" id="paiNota"></p>
+</section>
+
 <section id="canSec" data-tab="canales" data-ord="1" hidden>
   <div class="shead">
     <h2>Todos los canales</h2>
@@ -2040,6 +2051,61 @@ if(D.adsYoY){
 
 
 /* ---------- ritmo del mes en curso ---------- */
+/* ---- por pais ---- */
+if(D.paises && D.paises.length){
+  $('#paiSec').hidden = false;
+  const P = D.paises; let sel = 0;
+  const pinta = () => {
+    const p = P[sel];
+    $('#paiSel').innerHTML = P.map((x,i)=>
+      `<button data-i="${i}" aria-pressed="${i===sel}">${x.pais}</button>`).join('');
+    $('#paiTit').textContent = `Amazon ${p.pais}`;
+    const c = p.comp;
+    $('#paiSub').innerHTML = `${p.meses.length} meses cargados, de ${p.meses[0]} a
+      ${p.meses[p.meses.length-1]}. Todo neto de IVA. `
+      + (c ? `El interanual usa <strong>solo los meses que existen en los dos años</strong>
+             (${c.ventana}, ${c.n} ${c.n===1?'mes':'meses'}): es la única comparación honesta
+             mientras falten meses por cargar.`
+           : `<strong>Sin interanual:</strong> no hay ningún mes presente en dos años distintos.`);
+    $('#paiKpis').innerHTML = [
+      ['Venta media', eur(p.vmes)+'/mes', `${p.meses.length} meses`],
+      [c ? `${c.ventana} ${c.a1} vs ${c.a0}` : 'Interanual',
+        c ? ((c.pct>=0?'+':'−')+dec(Math.abs(c.pct),1)+'%') : 'n/d',
+        c ? `${eur(c.v0)} → ${eur(c.v1)}` : 'faltan meses del otro año'],
+      ['Unidades', c ? ((c.upct>=0?'+':'−')+dec(Math.abs(c.upct),1)+'%') : 'n/d',
+        c ? `${int(c.u0)} → ${int(c.u1)}` : ''],
+      [p.pico ? `Peso de nov+dic ${p.pico.anio}` : 'Peso del pico',
+        p.pico ? dec(p.pico.pct,1)+'%' : 'n/d',
+        p.pico ? `${eur(p.pico.v)} de ${eur(p.pico.total)}` : 'sin un año completo']
+    ].map(([k,v,d])=>`<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div>
+      <div class="d">${d}</div></div>`).join('');
+    const prev = m => { const i = p.meses.indexOf(m);
+      const a = (+m.slice(0,4)-1)+m.slice(4); return p.serie[a] ? p.serie[a] : null; };
+    $('#paiTab').innerHTML = `<thead><tr><th>Mes</th><th>Venta</th><th>vs año ant.</th>
+      <th>Uds</th><th>Sesiones</th><th>Conv.</th><th>BuyBox</th><th>Ticket</th>
+      <th>ASINs</th><th>Marcas</th></tr></thead><tbody>`
+      + p.meses.map(m=>{ const x = p.serie[m], a = prev(m);
+        const yy = a && a.v ? 100*(x.v/a.v-1) : null;
+        return `<tr><td><strong>${m}</strong></td><td class="n">${eur(x.v)}</td>
+        <td class="n">${yy==null?'<span class="pill">n/d</span>'
+          :`<span class="pill ${yy<0?'b':yy<10?'w':'g'}">${(yy>=0?'+':'−')+dec(Math.abs(yy),0)}%</span>`}</td>
+        <td class="n">${int(x.u)}</td><td class="n">${int(x.ses)}</td>
+        <td class="n">${dec(x.conv,1)}%</td><td class="n">${dec(x.bb,0)}%</td>
+        <td class="n">${dec(x.ticket,2)} €</td><td class="n">${int(x.asins)}</td>
+        <td style="color:var(--ink-3)">${Object.entries(x.mix||{}).slice(0,3)
+          .map(([k,v])=>k+' '+dec(v,0)+'%').join(' · ')}</td></tr>`;}).join('')
+      + '</tbody>';
+    $('#paiNota').innerHTML = `El peso de nov+dic <strong>no es igual en cada mercado</strong>:
+      34,2 % en España y 22,4 % en Francia. Por eso no se puede extrapolar la estacionalidad de
+      uno a otro — se intentó y dio un +14 % que no existía. Las sesiones van con
+      <strong>máximo por ASIN hijo</strong>, no sumadas.`;
+  };
+  $('#paiSel').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return; sel = +b.dataset.i; pinta();
+  });
+  pinta();
+}
+
 /* ---- todos los canales ---- */
 if(D.canales && D.canales.length){
   $('#canSec').hidden = false;
@@ -2390,6 +2456,7 @@ if(D.makro && D.makro.meta){
     ['b2b',        'Red comercial'],
     ['makro',      'Makro'],
     ['buybox',     'BuyBox perdido'],
+    ['paises',     'Por país'],
     ['canales',    'Todos los canales'],
   ];
   const secs = [...document.querySelectorAll('section[data-tab]')];

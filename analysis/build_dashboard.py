@@ -122,14 +122,11 @@ _et_es = (f"ene–{MESES_ES_N[int(_m26[-1][5:7])-1][:3]} 2026"
 
 MERCADOS = [
     ('España',   None,                  _n_es,  _et_es,                   'ES'),
-    # Francia se compone de tres piezas: el bloque ene-3 sep y los meses sueltos
-    # de septiembre y octubre. Los dias 1 a 3 de septiembre estan en el bloque Y
-    # en el mes, asi que se descuentan prorrateando septiembre entre sus 30 dias:
-    # 2.485 EUR sobre 205.910, un 1,2%. Es un ajuste, no una estimacion de venta:
-    # el error posible es de unos cientos de euros y bloquear el mercado entero
-    # por eso seria peor. Se cierra exacto el dia que llegue un export ene-agosto.
-    ('Francia',  ['fr/br_fr_2026ytd.csv', 'fr/mensual/2026-09.csv',
-                  'fr/mensual/2026-10.csv'], 10.0, 'ene–oct 2026', 'FR'),
+    # Francia ya va con meses reales, sin bloques ni ajustes. El apaño anterior
+    # (bloque ene-3 sep + sep + oct, descontando tres dias prorrateados) resulto
+    # quedarse a 689 EUR del dato real, un 0,41%: el prorrateo era bueno, pero
+    # ahora no hace falta.
+    ('Francia',  sorted(glob.glob('fr/mensual/2026-*.csv')), 10.0, 'ene–oct 2026', 'FR'),
     ('Italia',   'it/br_it.csv',         20.2,  '1 ene 2025 – 6 sep 2026', 'IT'),
     ('Alemania', 'de/br_de.csv',         20.2,  '1 ene 2025 – 6 sep 2026', 'DE'),
 ]
@@ -177,12 +174,6 @@ for nombre, path, meses, etiqueta, pais in MERCADOS:
             items = []
             for _p in path:
                 items += flat(_p, pais)
-            # descontar el solape: los dias 1-3 de septiembre van en el bloque
-            # y tambien en el mes suelto
-            _sep = [x for x in flat('fr/mensual/2026-09.csv', pais)]
-            _dup = 3/30.0
-            items.append(dict(brand='(ajuste solape 1-3 sep)', ses=0.0, uds=0.0,
-                              v=-sum(x['v'] for x in _sep)*_dup, bb=0.0))
         else:
             items = flat(path, pais)
     except FileNotFoundError:
@@ -224,7 +215,7 @@ payload['canales'] = canales
 payload['canalesMes'] = round(sum(c['vmes'] for c in canales))
 payload['canalesFalta'] = ['Miravia', 'Leroy Merlin', 'Carrefour', 'Ecommerce propio']
 
-for _k, _f in (('asinYoY','asin_yoy.json'), ('asinYoyMeta','asin_yoy_meta.json'), ('asinFR','asin_yoy_fr.json'), ('inv','inventario.json'), ('pnl','pnl.json'), ('canal','canal.json'), ('vinfer','vinfer_pl.json'), ('adsYoY','ads_yoy.json'), ('adsAsin','ads_asin_2025.json'), ('roi','roi.json'), ('ritmo','ritmo.json'), ('asinMes','asin_mes.json'), ('adsPais','ads_pais.json'), ('b2b','b2b.json'), ('makro','makro.json')):
+for _k, _f in (('asinYoY','asin_yoy.json'), ('asinYoyMeta','asin_yoy_meta.json'), ('asinFR','asin_yoy_fr.json'), ('inv','inventario.json'), ('pnl','pnl.json'), ('canal','canal.json'), ('vinfer','vinfer_pl.json'), ('adsYoY','ads_yoy.json'), ('adsAsin','ads_asin_2025.json'), ('roi','roi.json'), ('ritmo','ritmo.json'), ('asinMes','asin_mes.json'), ('adsPais','ads_pais.json'), ('b2b','b2b.json'), ('makro','makro.json'), ('paises','paises.json')):
     try:
         payload[_k] = json.load(open(_f, encoding='utf-8'))
     except FileNotFoundError:
