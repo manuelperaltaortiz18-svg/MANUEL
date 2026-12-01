@@ -94,8 +94,11 @@ nadie ha decidido si debería usarlo: hay que decidirlo, no ignorarlo.
 Un Business Report parcial alimenta hoy: `ritmo.py`, `asin_mes.py`, `inv.py`
 (velocidad de reposición), `ads_maestro.py` (venta contra la que se mide el
 TACOS) y la pestaña de **BuyBox perdido**. No alimenta los scripts de margen
-porque **el export por ASIN padre/hijo no trae SKU** — eso no se arregla con
-código, se arregla pidiendo el informe en español.
+porque **el export que llega no trae la columna SKU**. Eso no se arregla con
+código y **no es cuestión de idioma**: hay dos informes distintos en el menú y
+solo uno la trae, justo después de `Título`. Se pidió «en español» durante
+semanas creyendo que era eso, y no era. La comprobación es abrir el CSV y
+mirar la cuarta columna.
 
 **El nombre del fichero que manda el dueño es la fecha en que lo descarga, y
 los datos llegan hasta el día anterior.** `BusinessReport-30-11-26.csv` son

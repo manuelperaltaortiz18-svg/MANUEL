@@ -95,10 +95,23 @@ llega el último mes.
 **Ruta:** Seller Central → Informes de negocio → **Ventas y tráfico por página
 de producto secundaria**
 
-**Pedirlo en español.** El export en inglés viene con formato de número
-anglosajón y, lo importante, **sin columna de SKU**: sin SKU no hay márgenes,
-ni inventario, ni P&L por producto. El parser lee los dos idiomas
-(`parse_br.py`), pero lo que depende del SKU se queda fuera.
+**Hay que coger la variante que trae SKU, y eso NO es cuestión de idioma.**
+Es el error que más veces se ha repetido en este proyecto: durante semanas se
+pidió «en español» creyendo que el idioma traía el SKU, y no. Comprobado el 1
+de diciembre de 2026 con dos ficheros, los dos en español:
+
+| Fichero | Primeras columnas |
+|---|---|
+| El que **no** vale | `ASIN (parent) · ASIN (child) · Título · Sesiones…` |
+| El que **sí** vale | `ASIN (parent) · ASIN (child) · Título · **SKU** · Sesiones…` |
+
+Son dos informes distintos del menú de Informes de negocio. **Comprobación de
+un segundo antes de mandarlo: abrir el CSV y mirar si la cuarta columna es
+`SKU`.** Si no lo es, los márgenes, el inventario por SKU y el P&L por producto
+se quedan fuera, y eso no se arregla con código.
+
+El idioma sí importa para otra cosa: el export en inglés trae formato de número
+anglosajón. `parse_br.py` lee los dos, así que no bloquea nada.
 
 **Nombre:** `BR_2026-10.csv` para un mes cerrado,
 `BR_2026-11-16.csv` para un parcial.
@@ -106,6 +119,12 @@ ni inventario, ni P&L por producto. El parser lee los dos idiomas
 **Dónde va:** `mensual/AAAA-MM.csv` si es mes cerrado,
 `parcial/AAAA-MM-DD.csv` si está a medias. `build_dashboard.py` lee
 `mensual/*.csv` y `ritmo.py` el más reciente de `parcial/`.
+
+**El día de hoy no está cargado.** Un informe descargado el 1 de diciembre
+llega hasta el 29 de noviembre, no hasta el 30: Amazon cierra el día con más
+de 24 horas de retraso. Comprobado — el fichero del 1 de diciembre salió byte
+a byte igual que el del 30 de noviembre, mismas 2.766 filas. Para tener el mes
+cerrado hay que esperar uno o dos días más.
 
 **Para comparar un mes en curso hace falta el parcial equivalente del año
 anterior**, con el mismo día de corte: `parcial/2025-11-16.csv`. Se saca con
