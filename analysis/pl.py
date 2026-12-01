@@ -11,15 +11,46 @@ for r in csv.DictReader(open('costes/margenes.tsv', encoding='utf-8'), delimiter
     d = {k: (n(v) if k not in ('SKU','PCT') else v) for k, v in r.items()}
     COSTES[d['SKU']] = d
 
-# Ventas 2026: enero a septiembre, meses completos (unidades y ventas suman bien
-# entre meses; las sesiones no, pero aqui no se usan).
-MESES_26 = [f'2026-{i:02d}' for i in range(1, 10)]
+# Ventas 2026: TODOS los meses cerrados que haya, mas el parcial en curso.
+# Estaba clavado en range(1,10), o sea enero a septiembre: octubre y noviembre
+# se quedaban fuera del P&L sin que nadie lo viera, y el informe de cobertura
+# decia "hasta octubre" porque yo lo afirme sin medirlo.
+#
+# Y el eje es el ASIN, no el SKU. Es lo que pidio el dueño y ademas desbloquea
+# lo que llevaba dias dando por imposible: los exports que llegan sin columna
+# SKU no se pueden colgar de un SKU, pero SI de su ASIN. El coste se hereda del
+# propio historico — de los meses que si traen SKU sale que SKUs vive en cada
+# ASIN — asi que un mes sin SKU entra igual en el margen.
+import glob as _glob, os as _os
+MESES_26 = sorted(_os.path.basename(f)[:-4] for f in _glob.glob('mensual/2026-*.csv'))
+_PAR = sorted(_glob.glob('parcial/2026-*.csv'))
+_CERR = set(MESES_26)
+FUENTES = [f'mensual/{m}.csv' for m in MESES_26] + \
+          [f for f in _PAR[-1:] if _os.path.basename(f)[:7] not in _CERR]
+
 V = collections.defaultdict(lambda: dict(u=0.0, v=0.0, title='', brand='', asin=''))
-for _m in MESES_26:
-    for r in load(f'mensual/{_m}.csv'):
-        a = V[r['sku']]
+A = collections.defaultdict(lambda: dict(u=0.0, v=0.0, title='', brand='', skus=collections.Counter()))
+CON_SKU, SIN_SKU = [], []
+for _f in FUENTES:
+    rows = load(_f)
+    tiene = any(r['sku'] for r in rows)
+    (CON_SKU if tiene else SIN_SKU).append(_os.path.basename(_f))
+    for r in rows:
+        a = A[r['child']]
         a['u'] += r['units']; a['v'] += r['sales']
-        a['title'] = r['title']; a['brand'] = brand(r); a['asin'] = r['child']
+        a['title'] = r['title']; a['brand'] = brand(r)
+        if r['sku']: a['skus'][r['sku']] += r['units']
+        if r['sku']:
+            b = V[r['sku']]
+            b['u'] += r['units']; b['v'] += r['sales']
+            b['title'] = r['title']; b['brand'] = brand(r); b['asin'] = r['child']
+
+# sku -> asin, con TODO el historico a la vista (tambien 2025), para que un ASIN
+# que este mes llega sin SKU siga sabiendo de que SKU viene
+SKU2ASIN = {}
+for _f in sorted(_glob.glob('mensual/*.csv')):
+    for r in load(_f):
+        if r['sku']: SKU2ASIN[r['sku']] = r['child']
 
 # emparejar SKU de coste -> SKUs de venta (admite sufijos FBA/FBM/_/us...)
 casados = collections.defaultdict(list)
@@ -47,6 +78,16 @@ if __name__ == '__main__':
     sin = [c for c in COSTES if not casados[c]]
     print(f"\n{len(sin)} SKUs de la tabla sin ventas en 2026:\n  {', '.join(sin)}")
 
+# Cada ASIN pertenece al SKU de coste que mas unidades le ha aportado. Sin esto,
+# un ASIN con dos SKU de coste distintos sumaria sus unidades en las dos filas.
+ASIN_DE_SKU = dict(SKU2ASIN)
+_peso = collections.defaultdict(collections.Counter)
+for cs, hs in casados.items():
+    for s in hs:
+        a = ASIN_DE_SKU.get(s)
+        if a: _peso[a][cs] += V[s]['u'] or 1
+DUEÑO = {a: c.most_common(1)[0][0] for a, c in _peso.items() if c}
+
 # ---------------- P&L por producto ----------------
 # TACOS por marca (jul25-jul26, Espana) del cruce de campanas. Es una ASIGNACION
 # por cuota de venta dentro de la marca, NO publicidad medida por ASIN.
@@ -57,9 +98,17 @@ def pnl():
     out = []
     for cs, d in COSTES.items():
         skus = casados.get(cs, [])
-        u = sum(V[s]['u'] for s in skus)
-        vta = sum(V[s]['v'] for s in skus)
-        ref = V[skus[0]] if skus else dict(title='(sin ventas 2026)', brand='?', asin='')
+        # Las unidades se cuentan por ASIN, no por SKU: asi entran los meses que
+        # llegan sin columna SKU. Cada ASIN se asigna a un solo SKU de coste —el
+        # que mas unidades le ha puesto historicamente— para no contarlo dos veces.
+        asins = {ASIN_DE_SKU[s] for s in skus if s in ASIN_DE_SKU}
+        asins = {a for a in asins if DUEÑO.get(a) == cs}
+        u = sum(A[a]['u'] for a in asins)
+        vta = sum(A[a]['v'] for a in asins)
+        ref = (A[sorted(asins, key=lambda a: -A[a]['v'])[0]] if asins
+               else (V[skus[0]] if skus else dict(title='(sin ventas 2026)', brand='?')))
+        ref = dict(title=ref.get('title',''), brand=ref.get('brand','?'),
+                   asin=(sorted(asins, key=lambda a: -A[a]['v'])[0] if asins else ''))
         rate = d['FEE_AMZ'] / d['MINIMO_PRIME']          # comision real observada
         pvp = d['PVP']
         # precio medio realmente cobrado (incluye promos, multipack, B2B)
@@ -119,7 +168,12 @@ if __name__ == '__main__':
         print(f"{p['sku']:<14}{p['pvp']:>9.2f}{p['pvp_real']:>9.2f}{p['pvp_real']-p['pvp']:>+8.2f}"
               f"{p['pct_tarifa']:>9.0f}%{p['pct']:>7.0f}%{p['uds']:>7,}")
 
-    json.dump(dict(filas=P, cobertura=dict(
+    # La ventana se declara, no se adivina: el informe de cobertura de
+    # actualizar.py decia 'hasta octubre' porque yo lo afirme sin mirar,
+    # cuando el script iba clavado en enero-septiembre.
+    _VEN = ', '.join(_os.path.basename(f) for f in FUENTES)
+    json.dump(dict(ventana=_VEN, con_sku=CON_SKU, sin_sku=SIN_SKU,
+                   filas=P, cobertura=dict(
         skus_coste=len(COSTES), skus_venta=len(V),
         venta_cubierta=round(sum(p['venta'] for p in P)),
         venta_total=round(sum(a['v'] for a in V.values())),

@@ -272,6 +272,15 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <p class="note" id="ritNota"></p>
 </section>
 
+<section id="canSec" data-tab="canales" data-ord="1" hidden>
+  <div class="shead">
+    <h2>Todos los canales</h2>
+    <p id="canSub"></p>
+  </div>
+  <div class="scroll"><table id="canTab"></table></div>
+  <p class="note" id="canNota"></p>
+</section>
+
 <section data-tab="resumen" data-ord="2">
   <div class="shead">
     <h2>Serie mensual por proveedor</h2>
@@ -2031,6 +2040,29 @@ if(D.adsYoY){
 
 
 /* ---------- ritmo del mes en curso ---------- */
+/* ---- todos los canales ---- */
+if(D.canales && D.canales.length){
+  $('#canSec').hidden = false;
+  const C = D.canales;
+  $('#canSub').innerHTML = `El acumulado de la cabecera es <strong>solo Amazon España</strong>.
+    Aquí están los nueve canales, cada uno con <strong>su ventana</strong> al lado: los exports
+    cubren rangos distintos, así que <strong>los acumulados no se pueden sumar entre sí</strong>.
+    Lo comparable es el <strong>€/mes</strong>. Todo neto de IVA.`;
+  $('#canTab').innerHTML = `<thead><tr><th>Canal</th><th>Tipo</th><th>Ventana</th>
+    <th>Meses</th><th>Acumulado</th><th>€/mes</th><th>Peso</th></tr></thead><tbody>`
+    + C.map(c=>`<tr><td><strong>${c.canal}</strong></td><td>${c.tipo}</td>
+      <td style="color:var(--ink-3)">${c.ventana}</td>
+      <td class="n">${dec(c.meses,1)}</td><td class="n">${eur(c.v)}</td>
+      <td class="n"><strong>${eur(c.vmes)}</strong></td>
+      <td class="n">${dec(100*c.vmes/D.canalesMes,1)}%</td></tr>`).join('')
+    + `<tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td>
+       <td class="n">${eur(D.canalesMes)}</td><td class="n">100%</td></tr></tbody>`;
+  $('#canNota').innerHTML = `Falta por cargar: <strong>${(D.canalesFalta||[]).join(', ')}</strong>.
+    <br>El ritmo de ${eur(D.canalesMes)}/mes <strong>no se multiplica por 12</strong>: noviembre y
+    diciembre son el 34 % del año y el 45 % de Cuperinox, y la mayoría de estas ventanas se paran
+    antes del pico, así que anualizar en línea recta se queda corto.`;
+}
+
 /* ---- ASIN a ASIN del mes en curso ---- */
 if(D.asinMes && D.asinMes.filas.length && !D.asinMes.total.vacio){
   $('#amesSec').hidden = false;
@@ -2358,6 +2390,7 @@ if(D.makro && D.makro.meta){
     ['b2b',        'Red comercial'],
     ['makro',      'Makro'],
     ['buybox',     'BuyBox perdido'],
+    ['canales',    'Todos los canales'],
   ];
   const secs = [...document.querySelectorAll('section[data-tab]')];
   // una pestana existe si alguna de sus secciones tiene contenido

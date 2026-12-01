@@ -107,8 +107,21 @@ payload = dict(
 
 # ---------- mercados exteriores ----------
 # Cada export cubre un rango distinto; se normaliza a EUR/mes.
+# España no lleva meses ni etiqueta a mano: se calculan de la serie, que crece
+# cada vez que entra un mes. Estaban fijos en 8,0 y 'ene-ago 2026' mientras el
+# importe era la serie entera hasta noviembre, asi que el EUR/mes salia dividido
+# entre 8 en vez de entre 11: un 37% de mas. Los otros mercados si van a mano
+# porque su export cubre un rango que solo sabe quien lo descarga.
+_m26 = [m for m in months if m.startswith('2026')]
+MESES_ES_N = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
+              'septiembre','octubre','noviembre','diciembre']
+_n_es = len(_m26) - (1 if MES_PARCIAL in _m26 else 0) + \
+        ((DIAS_PARCIAL / 30.0) if MES_PARCIAL in _m26 else 0)
+_et_es = (f"ene–{MESES_ES_N[int(_m26[-1][5:7])-1][:3]} 2026"
+          + (f" (1-{DIAS_PARCIAL})" if MES_PARCIAL in _m26 else ''))
+
 MERCADOS = [
-    ('España',   None,                    8.0,  'ene–ago 2026',           'ES'),
+    ('España',   None,                  _n_es,  _et_es,                   'ES'),
     ('Francia',  'fr/br_fr_2026ytd.csv',  8.1,  'ene–3 sep 2026',         'FR'),
     ('Italia',   'it/br_it.csv',         20.2,  '1 ene 2025 – 6 sep 2026', 'IT'),
     ('Alemania', 'de/br_de.csv',         20.2,  '1 ene 2025 – 6 sep 2026', 'DE'),
@@ -158,6 +171,38 @@ for nombre, path, meses, etiqueta, pais in MERCADOS:
     mercados.append(d)
 mercados.sort(key=lambda d: -d['vmes'])
 payload['mercados'] = mercados
+
+# ---------- todos los canales ----------
+# El acumulado de la cabecera es SOLO Amazon España, y da 4,7 M EUR de 23 meses.
+# El grupo factura ~4,8 M al año: dos cifras casi iguales que significan cosas
+# distintas, y nadie las distinguia porque el panel no consolidaba en ningun
+# sitio. Aqui estan los canales con SU ventana al lado, que es lo unico honesto:
+# cada fuente cubre un rango distinto y no se pueden sumar los acumulados.
+def _jload(f):
+    try: return json.load(open(f, encoding='utf-8'))
+    except Exception: return None
+
+canales = []
+for m in mercados:
+    canales.append(dict(canal=f"Amazon {m['nombre']}", tipo='marketplace',
+                        v=m['v'], meses=m['meses'], vmes=m['vmes'], ventana=m['etiqueta']))
+_b = _jload('b2b.json')
+if _b:
+    _a = str(max(int(x) for x in _b['total']))
+    _mm = _b['cierre'][_a]
+    canales.append(dict(canal='Red comercial + web B2B', tipo='venta directa',
+                        v=_b['total'][_a], meses=_mm, vmes=_b['total'][_a]/_mm,
+                        ventana=f"ene–{MESES_ES_N[_mm-1][:3]} {_a}"))
+_mk = _jload('makro.json')
+if _mk:
+    _a = max(_mk['meta'], key=lambda x: int(x)); _me = _mk['meta'][_a]
+    canales.append(dict(canal='Makro / Metro', tipo='marketplace',
+                        v=_me['total'], meses=_me['meses'], vmes=_me['mes'],
+                        ventana=f"{_me['desde']} – {_me['hasta']}"))
+canales.sort(key=lambda c: -c['vmes'])
+payload['canales'] = canales
+payload['canalesMes'] = round(sum(c['vmes'] for c in canales))
+payload['canalesFalta'] = ['Miravia', 'Leroy Merlin', 'Carrefour', 'Ecommerce propio']
 
 for _k, _f in (('asinYoY','asin_yoy.json'), ('asinYoyMeta','asin_yoy_meta.json'), ('asinFR','asin_yoy_fr.json'), ('inv','inventario.json'), ('pnl','pnl.json'), ('canal','canal.json'), ('vinfer','vinfer_pl.json'), ('adsYoY','ads_yoy.json'), ('adsAsin','ads_asin_2025.json'), ('roi','roi.json'), ('ritmo','ritmo.json'), ('asinMes','asin_mes.json'), ('adsPais','ads_pais.json'), ('b2b','b2b.json'), ('makro','makro.json')):
     try:

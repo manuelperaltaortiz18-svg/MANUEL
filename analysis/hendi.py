@@ -39,7 +39,10 @@ for r in ws.iter_rows(min_row=2, values_only=True):
 
 # ---- ventas Hendi 2026, guardando las unidades POR MES para poder aplicar
 #      el descuento vigente en cada uno
-MESES = [f'2026-{i:02d}' for i in range(1, 11)]
+# Todos los meses cerrados que haya, no una lista fija: estaba en range(1,11)
+# y noviembre se habria quedado fuera al cerrarse sin que nadie lo notara.
+import glob as _g, os as _o
+MESES = sorted(_o.path.basename(f)[:-4] for f in _g.glob('mensual/2026-*.csv'))
 V = collections.defaultdict(lambda: dict(u=0., v=0., s=0., b=0., t='',
                                          um=collections.defaultdict(float)))
 sin_sku = 0.0

@@ -134,10 +134,22 @@ def cobertura():
     d = _j('roi.json');          out.append(('ROI', (d.get('ventana','?') if d else '?')
                                              + ' — ventana identica 25/26', 'diseño'))
     d = _j('inventario.json');   out.append(('Inventario', ' · '.join(d['resumen']['ventanas']) if d else '?', True))
-    cerrados = sorted(os.path.basename(f)[:-4] for f in glob.glob('mensual/*.csv'))
-    rango = f"{cerrados[0]} → {cerrados[-1]} (meses cerrados; necesitan SKU)" if cerrados else '?'
-    for lbl in ('P&L por producto', 'Margenes Cuperinox', 'Margenes Vinfer', 'Hendi consolidado'):
-        out.append((lbl, rango, True))
+    # Estas se LEEN del propio JSON. Antes estaban escritas aqui a mano y decian
+    # "hasta octubre" mientras pl.py iba clavado en enero-septiembre: el informe
+    # que debia detectar los retrasos se los inventaba.
+    d = _j('pnl.json')
+    if d and d.get('ventana'):
+        ss = d.get('sin_sku') or []
+        out.append(('P&L por producto', d['ventana'].replace('.csv','')
+                    + (f"  (sin columna SKU: {', '.join(x.replace('.csv','') for x in ss)}; entran por ASIN)" if ss else ''), True))
+    else:
+        out.append(('P&L por producto', 'sin ventana declarada en el JSON', False))
+    d = _j('hendi_total.json')
+    out.append(('Hendi consolidado', d.get('ventana','sin declarar') if d else '?', bool(d and d.get('ventana'))))
+    for lbl, f in (('Margenes Cuperinox','canal.json'), ('Margenes Vinfer','vinfer_pl.json')):
+        d = _j(f)
+        out.append((lbl, (d.get('ventana') if isinstance(d, dict) else None) or 'sin ventana declarada en el JSON',
+                    bool(isinstance(d, dict) and d.get('ventana'))))
     out.append(('Red comercial', 'fichero interno de comerciales', True))
     out.append(('Makro', 'exports de Makro por año', True))
     par = sorted(glob.glob('parcial/*.csv'))

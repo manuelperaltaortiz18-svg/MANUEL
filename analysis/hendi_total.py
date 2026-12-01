@@ -38,8 +38,16 @@ def amz(ms):
             d['v'] += r['sales']; d['u'] += r['units']
             if not d['t']: d['t'] = r['title'][:60]
     return D
-A25 = amz([f'2025-{i:02d}' for i in range(1, 10)])
-A26 = amz([f'2026-{i:02d}' for i in range(1, 10)])
+# Ventana identica en los dos años, pero deducida: los meses cerrados que
+# existen en 2025 Y en 2026. Estaba fija en ene-sep, asi que octubre no
+# entraba aunque llevara semanas cargado.
+import glob as _g, os as _o, re as _re
+def _cerrados(a):
+    return {int(_re.search(r'-(\d{2})\.csv$', f).group(1)) for f in _g.glob(f'mensual/{a}-*.csv')}
+_COM = sorted(_cerrados(2025) & _cerrados(2026))
+A25 = amz([f'2025-{i:02d}' for i in _COM])
+A26 = amz([f'2026-{i:02d}' for i in _COM])
+VENTANA_HT = f'ene–{["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"][_COM[-1]-1]}'
 # (bruto, meses, pais) -> se netea con el IVA de cada mercado
 EXT = {'Francia': (3035.0, 8.2, 'FR'), 'Italia': (11406.0, 20.2, 'IT'),
        'Alemania': (339.0, 20.2, 'DE')}
@@ -105,7 +113,7 @@ print(f"\nMARGEN (coste real, dto {DTO:.0%}) — solo interno, NO va en la propu
 print(f"  Amazon ES: cubre {ca_:,.0f} € de {A_ES_26:,.0f} ({ca_/A_ES_26:.0%}) → margen {100*ma_/ca_:.1f}% s/bruto")
 print(f"  Makro:     cubre {cm_:,.0f} € de {MK_26:,.0f} ({cm_/MK_26:.0%}) → margen {100*mm_/cm_:.1f}% s/neto reportado")
 
-json.dump(dict(amz_es=dict(v25=A_ES_25, v26=A_ES_26, meses=9),
+json.dump(dict(ventana=VENTANA_HT, amz_es=dict(v25=A_ES_25, v26=A_ES_26, meses=9),
                makro=dict(v25=MK_25, v26=MK_26, m25=m25, m26=m26),
                ext_mes=ext_mes, total_mes=TM,
                refs=dict(amz=len(sa), makro=len(sm), solo_amz=len(sa-sm),
