@@ -132,11 +132,19 @@ for carpeta, nombre, iva in MERCADOS:
         v1 = sum(S[f'{a1}-{mm}']['v'] for mm in comunes)
         u0 = sum(S[f'{a0}-{mm}']['u'] for mm in comunes)
         u1 = sum(S[f'{a1}-{mm}']['u'] for mm in comunes)
+        # Si la ventana tiene huecos hay que DECIRLO. Italia no tiene junio de
+        # 2025, asi que su comparacion son 9 meses y no 10, y una etiqueta
+        # "ene-oct" a secas haria pasar por continuo lo que no lo es.
+        ini, fin = int(comunes[0]), int(comunes[-1])
+        huecos = [m for m in range(ini, fin+1) if f'{m:02d}' not in comunes]
+        etq = f"{MESES_ES[ini-1]}–{MESES_ES[fin-1]}"
+        if huecos:
+            etq += f" sin {', '.join(MESES_ES[m-1] for m in huecos)}"
         comp = dict(a0=a0, a1=a1, v0=round(v0), v1=round(v1),
                     pct=round(100*(v1/v0-1), 1) if v0 else None,
                     u0=round(u0), u1=round(u1),
                     upct=round(100*(u1/u0-1), 1) if u0 else None,
-                    ventana=f"{MESES_ES[int(comunes[0])-1]}–{MESES_ES[int(comunes[-1])-1]}",
+                    ventana=etq, huecos=[MESES_ES[m-1] for m in huecos],
                     n=len(comunes))
     # cuanto pesa el pico en este mercado: no es igual en todos
     pico = None
