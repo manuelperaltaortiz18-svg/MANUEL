@@ -2,7 +2,7 @@
    venta = sesiones x conversion x precio
    Descomposicion secuencial: efecto trafico, efecto conversion, efecto precio."""
 import collections, sys
-from parse_br import load
+from parse_br import load, parciales_vivos
 from brands import brand
 
 def window(meses, parcial=None):
@@ -62,7 +62,7 @@ VENTANA = (f'{MESES_ES[COMUNES[0]-1]}–{MESES_ES[COMUNES[-1]-1]}' if COMUNES el
 # recortando el rigor de la comparacion, se arregla pudiendo ver las dos cosas.
 # Aqui va el acumulado de 2026 con TODOS los parciales cargados. No se compara
 # contra nada, y la pestaña lo dice: es nivel, no interanual.
-PAR_HOY = sorted(glob.glob('parcial/2026-*.csv'))
+PAR_HOY = parciales_vivos('parcial/2026-*.csv')
 HOY_TXT = ''
 if PAR_HOY:
     mm = re.search(r'2026-(\d{2})-(\d{2})', os.path.basename(PAR_HOY[-1]))

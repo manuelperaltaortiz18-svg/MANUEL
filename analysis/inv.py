@@ -2,7 +2,7 @@
    OJO: el forecast NO trae stock disponible ni en transito, asi que esto es la
    MITAD de una recomendacion de reposicion: cubre la demanda, no la cobertura."""
 import openpyxl, collections, json, warnings
-from parse_br import load
+from parse_br import load, parciales_vivos
 from brands import brand
 warnings.filterwarnings('ignore')
 
@@ -32,7 +32,7 @@ import glob, os, re, datetime
 MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
             'septiembre','octubre','noviembre','diciembre']
 CERRADOS = sorted(glob.glob('mensual/2026-*.csv'))
-PARCIALES = sorted(glob.glob('parcial/2026-*.csv'))
+PARCIALES = parciales_vivos('parcial/2026-*.csv')
 
 def acum(ficheros):
     a = collections.defaultdict(lambda: dict(u=0.0, v=0.0, title='', brand='', sku=''))

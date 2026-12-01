@@ -124,9 +124,19 @@ def _j(f):
 
 def cobertura():
     out = []
-    d = _j('ritmo.json');        out.append(('Resumen · ritmo', f"1-{d['total']['dias']} del mes en curso" if d else '?', True))
+    # Estas dos se apagan cuando el mes en curso cierra: no es un fallo, es lo
+    # correcto, y el informe no puede reventar por leerlas vacias.
+    d = _j('ritmo.json')
+    out.append(('Resumen · ritmo',
+                ('sin mes en curso: el ultimo parcial ya es mes cerrado'
+                 if not d or d['total'].get('vacio') else f"1-{d['total']['dias']} del mes en curso"),
+                True))
     d = _j('asin_yoy_meta.json'); out.append(('ASIN a ASIN', f"{d['ventana']} (comparable) · {d['ventana_hoy']} (hasta hoy)" if d else '?', True))
-    d = _j('asin_mes.json');     out.append(('ASIN del mes', f"1-{d['total']['dias']}, cortes {d['total']['cortes']}" if d else '?', True))
+    d = _j('asin_mes.json')
+    out.append(('ASIN del mes',
+                ('sin mes en curso' if not d or d['total'].get('vacio')
+                 else f"1-{d['total']['dias']}, cortes {d['total']['cortes']}"),
+                True))
     d = _j('ads_summary.json');  out.append(('Publicidad', d['periodo'] if d else '?', True))
     # Estas dos comparan 2025 contra 2026 en ventana identica. No van retrasadas:
     # se paran donde se acaba el dato del año anterior. Extenderlas exige el
@@ -157,9 +167,11 @@ def cobertura():
     d = _j('paises.json')
     if d:
         out.append(('Por país', ' · '.join(f"{x['pais']} {len(x['meses'])}m" for x in d), True))
-    par = sorted(glob.glob('parcial/*.csv'))
+    import parse_br as _pb
+    viv = _pb.parciales_vivos()
     out.append(('Serie mensual y BuyBox',
-                f"meses cerrados + {os.path.basename(par[-1])[:-4]} marcado como parcial" if par else 'solo meses cerrados', True))
+                (f"meses cerrados + {os.path.basename(viv[-1])[:-4]} marcado como parcial"
+                 if viv else 'solo meses cerrados'), True))
     return out
 
 par = sorted(glob.glob('parcial/*.csv'))

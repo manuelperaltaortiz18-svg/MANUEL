@@ -13,7 +13,7 @@
    este mismo dia), y si falta ese dato no se proyecta.
 """
 import collections, json, glob, os, re
-from parse_br import load
+from parse_br import load, parciales_vivos
 from brands import brand, herencia, marca_de
 
 # Un parcial de un mes YA CERRADO no es el mes en curso. Cuando llegue
@@ -24,8 +24,7 @@ def vivos(ficheros):
     cerrados = {_os.path.basename(f)[:-4] for f in _g.glob('mensual/*.csv')}
     return [f for f in ficheros if _os.path.basename(f)[:7] not in cerrados]
 
-_TODOS = sorted(glob.glob('parcial/*.csv'))
-_VIVOS = vivos(_TODOS)
+_VIVOS = parciales_vivos()
 if not _VIVOS:
     import json as _j
     _j.dump(dict(total=dict(vacio=True), filas=[]), open('ritmo.json','w'))

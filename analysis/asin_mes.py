@@ -18,7 +18,7 @@
    comparten hijo y Amazon repite la sesion en cada fila.
 """
 import collections, glob, json, os, re
-from parse_br import load
+from parse_br import load, parciales_vivos
 from brands import herencia, marca_de
 
 HER = herencia([r for f in sorted(glob.glob('mensual/*.csv')) for r in load(f)])
@@ -35,7 +35,7 @@ def vivos(ficheros):
     cerrados = {_os.path.basename(f)[:-4] for f in _g.glob('mensual/*.csv')}
     return [f for f in ficheros if _os.path.basename(f)[:7] not in cerrados]
 
-TODOS = vivos(sorted(glob.glob('parcial/*.csv')))
+TODOS = parciales_vivos()
 if not TODOS:
     json.dump(dict(total=dict(vacio=True), filas=[]), open('asin_mes.json','w'))
     print('No hay mes en curso: el ultimo parcial pertenece a un mes ya cerrado.')

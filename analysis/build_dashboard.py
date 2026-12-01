@@ -2,7 +2,7 @@
 Uso:  python3 build_dashboard.py      (desde analysis/)
 Anade un mes nuevo como mensual/AAAA-MM.csv y vuelve a ejecutar."""
 import glob, json, os, re, collections
-from parse_br import load
+from parse_br import load, parciales_vivos
 from brands import brand, SUPPLIER, herencia, marca_de
 
 SUPS = ['Arcos','Cuperinox','Hendi','Vinfer (grupo)','Otros']
@@ -42,7 +42,7 @@ data = {m: read_month(f) for m, f in zip(months, files)}
 # periodo acababa en octubre. Se marca con parcial=True y dias, para que
 # ninguna comparacion lo trate como un mes entero.
 PATH_MES = dict(zip(months, files))
-PARCIALES = sorted(glob.glob('parcial/*.csv'))
+PARCIALES = parciales_vivos()
 MES_PARCIAL, DIAS_PARCIAL = None, None
 if PARCIALES:
     _b = os.path.basename(PARCIALES[-1])

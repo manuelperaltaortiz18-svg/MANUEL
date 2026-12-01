@@ -81,3 +81,18 @@ if __name__ == '__main__':
     print('ventas', round(sum(r['sales'] for r in rows),2))
     print('b2b ventas', round(sum(r['b2b_sales'] for r in rows),2))
     print('parents', len({r['parent'] for r in rows}), 'skus', len({r['sku'] for r in rows}))
+
+
+def parciales_vivos(patron='parcial/*.csv', cerrados='mensual/*.csv'):
+    """Parciales cuyo mes NO esta ya cerrado, ordenados.
+
+    Un parcial de un mes cerrado no es el mes en curso: es historia. Dejarlo
+    pasar hace que el panel presente noviembre "a medias" teniendolo entero, o
+    que una ventana diga "enero-noviembre + 1-29 de noviembre", que cuenta dos
+    veces los mismos dias. Estaba resuelto en ritmo.py y en asin_mes.py pero
+    no en inv.py ni en asin_yoy.py, asi que vive aqui y lo usa todo el mundo.
+    """
+    import glob as _g, os as _o
+    cerr = {_o.path.basename(f)[:-4] for f in _g.glob(cerrados)}
+    return [f for f in sorted(_g.glob(patron))
+            if _o.path.basename(f)[:7] not in cerr]
