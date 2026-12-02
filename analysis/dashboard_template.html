@@ -274,6 +274,23 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <p class="note" id="ritNota"></p>
 </section>
 
+<section id="cmpSec" data-tab="comparativa" data-ord="1" hidden>
+  <div class="shead">
+    <h2 id="cmpTit">Mes a mes contra el año anterior</h2>
+    <p id="cmpSub"></p>
+  </div>
+  <div class="bar">
+    <div class="seg" id="cmpMercado" role="group" aria-label="Mercado"></div>
+    <div class="seg" id="cmpMarca" role="group" aria-label="Marca"></div>
+  </div>
+  <div id="cmpKpis" class="kpis"></div>
+  <div class="scroll"><table id="cmpTab"></table></div>
+  <div class="shead" style="margin-top:28px"><h2>Todas las marcas, mes a mes</h2>
+    <p id="cmpMatSub"></p></div>
+  <div class="scroll"><table id="cmpMat"></table></div>
+  <p class="note" id="cmpNota"></p>
+</section>
+
 <section id="paiSec" data-tab="paises" data-ord="1" hidden>
   <div class="shead">
     <h2 id="paiTit">Por país</h2>
@@ -2097,6 +2114,85 @@ if(D.adsYoY){
 
 
 /* ---------- ritmo del mes en curso ---------- */
+/* ---- mes a mes contra el año anterior ---- */
+if(D.comparativa && D.comparativa.length){
+  $('#cmpSec').hidden = false;
+  const CM = D.comparativa; let im = 0, marca = 'TODAS';
+  const sg  = v => v==null ? '—' : (v>=0?'+':'−')+dec(Math.abs(v),1)+'%';
+  const pil = v => v==null ? '<span class="pill">—</span>'
+    : `<span class="pill ${v<0?'b':v<10?'w':'g'}">${sg(v)}</span>`;
+  function pinta(){
+    const S = CM[im];
+    if(!S.marcas.includes(marca)) marca = 'TODAS';
+    const F = S.datos[marca] || [];
+    const par = F.filter(f => f && f.par);
+    const v0 = par.reduce((a,f)=>a+f.v0,0), v1 = par.reduce((a,f)=>a+f.v1,0);
+    const u0 = par.reduce((a,f)=>a+f.u0,0), u1 = par.reduce((a,f)=>a+f.u1,0);
+    $('#cmpMercado').innerHTML = CM.map((x,i)=>
+      `<button data-i="${i}" aria-pressed="${i===im}">${x.mercado}</button>`).join('');
+    $('#cmpMarca').innerHTML = S.marcas.map(m=>
+      `<button data-m="${m}" aria-pressed="${m===marca}">${m==='TODAS'?'Todas las marcas':m}</button>`).join('');
+    $('#cmpTit').textContent = `${S.mercado} · ${marca==='TODAS'?'todas las marcas':marca}`;
+    $('#cmpSub').innerHTML = `${S.a0} frente a ${S.a1}, mes a mes y neto de IVA. El acumulado y la
+      variación usan <strong>solo los meses presentes en los dos años</strong> (${par.length}):
+      un mes que todavía no existe no es una caída del 100 %, así que sale en blanco.`;
+    $('#cmpKpis').innerHTML = [
+      [`Acumulado ${S.a1}`, eur(v1), `${S.a0}: ${eur(v0)}`],
+      ['Variación', sg(v0 ? 100*(v1/v0-1) : null), `${par.length} meses comparables`],
+      ['Unidades', sg(u0 ? 100*(u1/u0-1) : null), `${int(u0)} → ${int(u1)}`],
+      ['Mejor mes', (()=>{ const b = par.filter(f=>f.pct!=null).sort((a,b)=>b.pct-a.pct)[0];
+         return b ? `${b.mes} ${sg(b.pct)}` : '—'; })(), ''],
+      ['Peor mes', (()=>{ const b = par.filter(f=>f.pct!=null).sort((a,b)=>a.pct-b.pct)[0];
+         return b ? `${b.mes} ${sg(b.pct)}` : '—'; })(), '']
+    ].map(([k,v,d])=>`<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div>
+      <div class="d">${d||''}</div></div>`).join('');
+    const maxv = Math.max(1, ...F.filter(Boolean).map(f=>Math.max(f.v0,f.v1)));
+    $('#cmpTab').innerHTML = `<thead><tr><th>Mes</th><th>${S.a0}</th><th>${S.a1}</th>
+      <th>Diferencia</th><th>Variación</th><th>Uds ${S.a0}</th><th>Uds ${S.a1}</th>
+      <th>Sesiones ${S.a1}</th><th>BuyBox</th></tr></thead><tbody>`
+      + F.map((f,i)=> !f ? '' : `<tr>
+        <td><strong>${f.mes}</strong></td>
+        <td class="n" style="color:var(--ink-3)">${f.v0?eur(f.v0):'—'}</td>
+        <td class="n bar-cell u"><div class="fill p" style="left:0;width:${92*f.v1/maxv}%;
+          background:var(--s1)"></div><span><strong>${f.v1?eur(f.v1):'—'}</strong></span></td>
+        <td class="n">${f.d==null?'—':`<span class="delta" style="color:${
+          f.d>=0?'var(--good)':'var(--bad)'}">${(f.d>=0?'+':'−')+eur(Math.abs(f.d))}</span>`}</td>
+        <td class="n">${pil(f.pct)}</td>
+        <td class="n" style="color:var(--ink-3)">${int(f.u0)}</td><td class="n">${int(f.u1)}</td>
+        <td class="n">${int(f.s1)}</td>
+        <td class="n">${f.bb1==null?'—':dec(f.bb1,0)+'%'}</td></tr>`).join('')
+      + `<tr class="tot"><td>Comparable</td><td class="n">${eur(v0)}</td><td class="n">${eur(v1)}</td>
+         <td class="n">${(v1-v0>=0?'+':'−')+eur(Math.abs(v1-v0))}</td>
+         <td class="n">${pil(v0?100*(v1/v0-1):null)}</td><td class="n">${int(u0)}</td>
+         <td class="n">${int(u1)}</td><td></td><td></td></tr></tbody>`;
+    // matriz marca x mes
+    const MS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    $('#cmpMatSub').innerHTML = `Variación de cada marca en cada mes, ${S.a1} frente a ${S.a0}.
+      Un punto es que esa marca no vendió en ninguno de los dos años ese mes.`;
+    $('#cmpMat').innerHTML = `<thead><tr><th>Marca</th>${MS.map(m=>`<th>${m}</th>`).join('')}
+      <th>Año</th></tr></thead><tbody>`
+      + S.marcas.map(m=>{ const G = S.datos[m] || [];
+        const p = G.filter(f=>f && f.par);
+        const a0 = p.reduce((a,f)=>a+f.v0,0), a1 = p.reduce((a,f)=>a+f.v1,0);
+        return `<tr><td><strong>${m==='TODAS'?'Todas':m}</strong></td>`
+          + MS.map((_,i)=>{ const f = G[i];
+              if(!f || f.pct==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
+              const c = f.pct<0 ? 'var(--bad)' : f.pct<10 ? 'var(--warn)' : 'var(--good)';
+              return `<td class="n" style="color:${c}">${sg(f.pct)}</td>`; }).join('')
+          + `<td class="n"><strong>${a0?sg(100*(a1/a0-1)):'—'}</strong></td></tr>`;}).join('')
+      + '</tbody>';
+    $('#cmpNota').innerHTML = `Todo <strong>neto de IVA</strong>, con el tipo de cada mercado; en
+      Seller Central lo verás más alto. Las sesiones van con <strong>máximo por ASIN hijo</strong>
+      dentro de cada mes. Una marca que arranca de casi cero da porcentajes enormes que no
+      significan mucho: mira la columna de euros.`;
+  }
+  $('#cmpMercado').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return; im = +b.dataset.i; pinta(); });
+  $('#cmpMarca').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return; marca = b.dataset.m; pinta(); });
+  pinta();
+}
+
 /* ---- por pais ---- */
 if(D.paises && D.paises.length){
   $('#paiSec').hidden = false;
@@ -2530,6 +2626,7 @@ if(D.makro && D.makro.meta){
     ['b2b',        'Red comercial'],
     ['makro',      'Makro'],
     ['buybox',     'BuyBox perdido'],
+    ['comparativa','Mes a mes'],
     ['paises',     'Por país'],
     ['canales',    'Todos los canales'],
   ];

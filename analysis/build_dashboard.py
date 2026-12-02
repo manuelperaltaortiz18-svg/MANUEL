@@ -303,7 +303,7 @@ payload['grupo'] = dict(
     fuera=[dict(canal=n, motivo=m) for n, m in _fuera],
     cobertura=round(100 * _vm_comp / payload['canalesMes'], 1) if payload['canalesMes'] else 0)
 
-for _k, _f in (('asinYoY','asin_yoy.json'), ('asinYoyMeta','asin_yoy_meta.json'), ('asinFR','asin_yoy_fr.json'), ('inv','inventario.json'), ('pnl','pnl.json'), ('canal','canal.json'), ('vinfer','vinfer_pl.json'), ('adsYoY','ads_yoy.json'), ('adsAsin','ads_asin_2025.json'), ('roi','roi.json'), ('ritmo','ritmo.json'), ('asinMes','asin_mes.json'), ('adsPais','ads_pais.json'), ('b2b','b2b.json'), ('makro','makro.json'), ('paises','paises.json')):
+for _k, _f in (('asinYoY','asin_yoy.json'), ('asinYoyMeta','asin_yoy_meta.json'), ('asinFR','asin_yoy_fr.json'), ('inv','inventario.json'), ('pnl','pnl.json'), ('canal','canal.json'), ('vinfer','vinfer_pl.json'), ('adsYoY','ads_yoy.json'), ('adsAsin','ads_asin_2025.json'), ('roi','roi.json'), ('ritmo','ritmo.json'), ('asinMes','asin_mes.json'), ('adsPais','ads_pais.json'), ('b2b','b2b.json'), ('makro','makro.json'), ('paises','paises.json'), ('comparativa','comparativa.json')):
     try:
         payload[_k] = json.load(open(_f, encoding='utf-8'))
     except FileNotFoundError:

@@ -34,6 +34,7 @@ PASOS = [
     ('roi.py',         ['roi.json'],          ['ads/*.csv','mensual/*.csv']),
     ('b2b.py',         ['b2b.json'],          ['b2b_raw/*.xlsx']),
     ('makro.py',       ['makro.json'],        ['makro_raw/*.xlsx']),
+    ('comparativa.py', ['comparativa.json'], ['mensual/*.csv','fr/mensual/*.csv','it/mensual/*.csv','de/mensual/*.csv','nl/mensual/*.csv']),
     ('paises.py',      ['paises.json'],       ['mensual/*.csv','fr/mensual/*.csv','it/mensual/*.csv','de/mensual/*.csv','nl/mensual/*.csv']),
 ]
 
@@ -95,6 +96,7 @@ NO_USAN = {
     'hendi_total.py': 'necesita SKU',
     'ads.py':         'solo imprime; la pestaña la alimenta ads_maestro.py',
     'paises.py':      'series por mercado con meses CERRADOS; un parcial rompe la comparacion',
+    'comparativa.py': 'solo meses cerrados: un mes a medias no se compara con uno entero',
     'ads_pais.py':    'no cruza con venta, solo con el informe de publicidad',
     'roi.py':         'compara años cerrados',
     'b2b.py':         'otro canal',
@@ -164,6 +166,8 @@ def cobertura():
                     bool(isinstance(d, dict) and d.get('ventana'))))
     out.append(('Red comercial', 'fichero interno de comerciales', True))
     out.append(('Makro', 'exports de Makro por año', True))
+    d = _j('comparativa.json')
+    if d: out.append(('Mes a mes', ' · '.join(f"{x['mercado']} {x['a0']}/{x['a1']}" for x in d), True))
     d = _j('paises.json')
     if d:
         out.append(('Por país', ' · '.join(f"{x['pais']} {len(x['meses'])}m" for x in d), True))
