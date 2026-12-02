@@ -244,7 +244,7 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
 
     <div><span>Base</span> <b>neto de IVA</b></div>
 
-    <div><span>Generado</span> <b id="hBuild" title="Si esta fecha no es la de la ultima actualizacion, estas viendo una copia en cache: recarga con Ctrl+Shift+R">02-Dec-2026 23:03</b></div>
+    <div><span>Generado</span> <b id="hBuild" title="Si esta fecha no es la de la ultima actualizacion, estas viendo una copia en cache: recarga con Ctrl+Shift+R">02-Dec-2026 23:10</b></div>
   </div>
 </div></header>
 
@@ -2121,7 +2121,8 @@ if(D.comparativa && D.comparativa.length){
   const CM = D.comparativa; let im = 0, marca = 'TODAS', vista = 'var';
   // Tres lecturas de la misma matriz. El peso lo pidio el dueño y hace falta:
   // una marca puede crecer un 20% y perder peso si el mes crece un 50%.
-  const VISTAS = [['var','Variación'], ['peso','% del mes'], ['dpeso','Cambio de peso']];
+  const VISTAS = [['var','Variación'], ['peso1','% del mes'], ['peso0','% del mes año ant.'],
+                  ['dpeso','Cambio de peso']];
   const sg  = v => v==null ? '—' : (v>=0?'+':'−')+dec(Math.abs(v),1)+'%';
   const pil = v => v==null ? '<span class="pill">—</span>'
     : `<span class="pill ${v<0?'b':v<10?'w':'g'}">${sg(v)}</span>`;
@@ -2155,7 +2156,8 @@ if(D.comparativa && D.comparativa.length){
       <th>Diferencia</th><th>Variación</th><th>Uds ${S.a0}</th><th>Uds ${S.a1}</th>
       <th>Sesiones ${S.a1}</th><th>BuyBox</th>
       ${marca==='TODAS' ? '' :
-        '<th title="Qué porcentaje del mes fue esta marca, y cuántos puntos se mueve">% del mes</th>'}
+        `<th>% del mes ${S.a0}</th>
+         <th title="Qué porcentaje del mes fue esta marca, y cuántos puntos se mueve">% del mes ${S.a1}</th>`}
       </tr></thead><tbody>`
       + F.map((f,i)=> !f ? '' : `<tr>
         <td><strong>${f.mes}</strong></td>
@@ -2168,13 +2170,15 @@ if(D.comparativa && D.comparativa.length){
         <td class="n" style="color:var(--ink-3)">${int(f.u0)}</td><td class="n">${int(f.u1)}</td>
         <td class="n">${int(f.s1)}</td>
         <td class="n">${f.bb1==null?'—':dec(f.bb1,0)+'%'}</td>
-        ${marca==='TODAS' ? '' : `<td class="n">${f.q1==null?'—':dec(f.q1,1)+'%'}${
+        ${marca==='TODAS' ? '' : `<td class="n" style="color:var(--ink-3)">${
+          f.q0==null?'—':dec(f.q0,1)+'%'}</td>
+        <td class="n">${f.q1==null?'—':dec(f.q1,1)+'%'}${
           f.dq==null?'':` <span style="color:${f.dq<0?'var(--bad)':'var(--good)'}">(${
           (f.dq>=0?'+':'−')+dec(Math.abs(f.dq),1)})</span>`}</td>`}</tr>`).join('')
       + `<tr class="tot"><td>Comparable</td><td class="n">${eur(v0)}</td><td class="n">${eur(v1)}</td>
          <td class="n">${(v1-v0>=0?'+':'−')+eur(Math.abs(v1-v0))}</td>
          <td class="n">${pil(v0?100*(v1/v0-1):null)}</td><td class="n">${int(u0)}</td>
-         <td class="n">${int(u1)}</td><td></td><td></td>${marca==='TODAS'?'':'<td></td>'}
+         <td class="n">${int(u1)}</td><td></td><td></td>${marca==='TODAS'?'':'<td></td><td></td>'}
          </tr></tbody>`;
     // matriz marca x mes
     const MS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -2182,8 +2186,10 @@ if(D.comparativa && D.comparativa.length){
       `<button data-v="${k}" aria-pressed="${k===vista}">${n}</button>`).join('');
     $('#cmpMatSub').innerHTML = {
       var:  `Variación de cada marca en cada mes, ${S.a1} frente a ${S.a0}.`,
-      peso: `<strong>Qué porcentaje del mes</strong> fue cada marca en ${S.a1}. Las columnas suman
-             100 %: es el reparto del mes, no el crecimiento.`,
+      peso1:`<strong>Qué porcentaje del mes</strong> fue cada marca en <strong>${S.a1}</strong>.
+             Las columnas suman 100 %: es el reparto del mes, no el crecimiento.`,
+      peso0:`Lo mismo para <strong>${S.a0}</strong>, para ver de dónde se viene. Comparando las dos
+             vistas se ve qué marca se ha comido el sitio de cuál.`,
       dpeso:`Cuántos <strong>puntos de peso</strong> gana o pierde cada marca dentro del mes,
              ${S.a1} frente a ${S.a0}. Una marca puede crecer en euros y aun así perder peso si el
              mes crece más que ella.`
@@ -2196,11 +2202,12 @@ if(D.comparativa && D.comparativa.length){
         return `<tr><td><strong>${m==='TODAS'?'Todas':m}</strong></td>`
           + MS.map((_,i)=>{ const f = G[i];
               if(!f) return '<td class="n" style="color:var(--ink-3)">·</td>';
-              if(vista==='peso'){
-                if(f.q1==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
-                const o = Math.min(1, f.q1/60);
+              if(vista==='peso1' || vista==='peso0'){
+                const q = vista==='peso1' ? f.q1 : f.q0;
+                if(q==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
+                const o = Math.min(1, q/60);
                 return `<td class="n" style="background:color-mix(in srgb,var(--s1) ${
-                  Math.round(o*55)}%, transparent)">${dec(f.q1,0)}%</td>`;
+                  Math.round(o*55)}%, transparent)">${dec(q,0)}%</td>`;
               }
               if(vista==='dpeso'){
                 if(f.dq==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
@@ -2210,9 +2217,11 @@ if(D.comparativa && D.comparativa.length){
               if(f.pct==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
               const c = f.pct<0 ? 'var(--bad)' : f.pct<10 ? 'var(--warn)' : 'var(--good)';
               return `<td class="n" style="color:${c}">${sg(f.pct)}</td>`; }).join('')
-          + (()=>{ if(vista==='peso'){
-                const tp = S.datos['TODAS'].filter(f=>f&&f.par).reduce((a,f)=>a+f.v1,0);
-                return `<td class="n"><strong>${tp?dec(100*a1/tp,1)+'%':'—'}</strong></td>`; }
+          + (()=>{ if(vista==='peso1' || vista==='peso0'){
+                const T = S.datos['TODAS'].filter(f=>f&&f.par);
+                const tp = T.reduce((a,f)=>a+(vista==='peso1'?f.v1:f.v0),0);
+                const aa = vista==='peso1' ? a1 : a0;
+                return `<td class="n"><strong>${tp?dec(100*aa/tp,1)+'%':'—'}</strong></td>`; }
               if(vista==='dpeso'){
                 const T = S.datos['TODAS'].filter(f=>f&&f.par);
                 const t0 = T.reduce((a,f)=>a+f.v0,0), t1 = T.reduce((a,f)=>a+f.v1,0);
