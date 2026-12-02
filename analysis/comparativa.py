@@ -53,6 +53,11 @@ for carpeta, nombre, iva in MERCADOS:
     marcas = ['TODAS'] + [m for m in marcas
                           if sum(D[(a1, i, m)]['v'] for i in range(1, 13) if (a1, i, m) in D)
                              + sum(D[(a0, i, m)]['v'] for i in range(1, 13) if (a0, i, m) in D) > 1500]
+    # Peso de cada marca dentro de SU mes. Lo pidio el dueño y falta en casi
+    # cualquier comparativa: una marca puede crecer un 20% y aun asi perder
+    # peso si el mes crece un 50%. El porcentaje de variacion solo no lo dice.
+    TOT = {(a, i): D[(a, i, 'TODAS')]['v'] for a in anios for i in range(1, 13)
+           if (a, i, 'TODAS') in D}
     datos = {}
     for m in marcas:
         fil = []
@@ -70,6 +75,11 @@ for carpeta, nombre, iva in MERCADOS:
                 s0=round(x0['ses']) if x0 else 0, s1=round(x1['ses']) if x1 else 0,
                 bb0=round(x0['bbw']/x0['ses'], 1) if x0 and x0['ses'] else None,
                 bb1=round(x1['bbw']/x1['ses'], 1) if x1 and x1['ses'] else None,
+                # peso dentro del mes, y cuanto se mueve ese peso en puntos
+                q0=round(100*v0/TOT[(a0, i)], 1) if TOT.get((a0, i)) else None,
+                q1=round(100*v1/TOT[(a1, i)], 1) if TOT.get((a1, i)) else None,
+                dq=(round(100*v1/TOT[(a1, i)] - 100*v0/TOT[(a0, i)], 1)
+                    if TOT.get((a0, i)) and TOT.get((a1, i)) and x0 and x1 else None),
                 # solo cuenta para el acumulado comparable si hay los DOS años
                 par=bool(x0 and x1)))
         datos[m] = fil

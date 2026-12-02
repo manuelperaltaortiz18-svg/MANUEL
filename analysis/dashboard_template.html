@@ -287,6 +287,7 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <div class="scroll"><table id="cmpTab"></table></div>
   <div class="shead" style="margin-top:28px"><h2>Todas las marcas, mes a mes</h2>
     <p id="cmpMatSub"></p></div>
+  <div class="bar"><div class="seg" id="cmpVista" role="group" aria-label="Qué mostrar"></div></div>
   <div class="scroll"><table id="cmpMat"></table></div>
   <p class="note" id="cmpNota"></p>
 </section>
@@ -2117,7 +2118,10 @@ if(D.adsYoY){
 /* ---- mes a mes contra el año anterior ---- */
 if(D.comparativa && D.comparativa.length){
   $('#cmpSec').hidden = false;
-  const CM = D.comparativa; let im = 0, marca = 'TODAS';
+  const CM = D.comparativa; let im = 0, marca = 'TODAS', vista = 'var';
+  // Tres lecturas de la misma matriz. El peso lo pidio el dueño y hace falta:
+  // una marca puede crecer un 20% y perder peso si el mes crece un 50%.
+  const VISTAS = [['var','Variación'], ['peso','% del mes'], ['dpeso','Cambio de peso']];
   const sg  = v => v==null ? '—' : (v>=0?'+':'−')+dec(Math.abs(v),1)+'%';
   const pil = v => v==null ? '<span class="pill">—</span>'
     : `<span class="pill ${v<0?'b':v<10?'w':'g'}">${sg(v)}</span>`;
@@ -2149,7 +2153,10 @@ if(D.comparativa && D.comparativa.length){
     const maxv = Math.max(1, ...F.filter(Boolean).map(f=>Math.max(f.v0,f.v1)));
     $('#cmpTab').innerHTML = `<thead><tr><th>Mes</th><th>${S.a0}</th><th>${S.a1}</th>
       <th>Diferencia</th><th>Variación</th><th>Uds ${S.a0}</th><th>Uds ${S.a1}</th>
-      <th>Sesiones ${S.a1}</th><th>BuyBox</th></tr></thead><tbody>`
+      <th>Sesiones ${S.a1}</th><th>BuyBox</th>
+      ${marca==='TODAS' ? '' :
+        '<th title="Qué porcentaje del mes fue esta marca, y cuántos puntos se mueve">% del mes</th>'}
+      </tr></thead><tbody>`
       + F.map((f,i)=> !f ? '' : `<tr>
         <td><strong>${f.mes}</strong></td>
         <td class="n" style="color:var(--ink-3)">${f.v0?eur(f.v0):'—'}</td>
@@ -2160,15 +2167,27 @@ if(D.comparativa && D.comparativa.length){
         <td class="n">${pil(f.pct)}</td>
         <td class="n" style="color:var(--ink-3)">${int(f.u0)}</td><td class="n">${int(f.u1)}</td>
         <td class="n">${int(f.s1)}</td>
-        <td class="n">${f.bb1==null?'—':dec(f.bb1,0)+'%'}</td></tr>`).join('')
+        <td class="n">${f.bb1==null?'—':dec(f.bb1,0)+'%'}</td>
+        ${marca==='TODAS' ? '' : `<td class="n">${f.q1==null?'—':dec(f.q1,1)+'%'}${
+          f.dq==null?'':` <span style="color:${f.dq<0?'var(--bad)':'var(--good)'}">(${
+          (f.dq>=0?'+':'−')+dec(Math.abs(f.dq),1)})</span>`}</td>`}</tr>`).join('')
       + `<tr class="tot"><td>Comparable</td><td class="n">${eur(v0)}</td><td class="n">${eur(v1)}</td>
          <td class="n">${(v1-v0>=0?'+':'−')+eur(Math.abs(v1-v0))}</td>
          <td class="n">${pil(v0?100*(v1/v0-1):null)}</td><td class="n">${int(u0)}</td>
-         <td class="n">${int(u1)}</td><td></td><td></td></tr></tbody>`;
+         <td class="n">${int(u1)}</td><td></td><td></td>${marca==='TODAS'?'':'<td></td>'}
+         </tr></tbody>`;
     // matriz marca x mes
     const MS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-    $('#cmpMatSub').innerHTML = `Variación de cada marca en cada mes, ${S.a1} frente a ${S.a0}.
-      Un punto es que esa marca no vendió en ninguno de los dos años ese mes.`;
+    $('#cmpVista').innerHTML = VISTAS.map(([k,n])=>
+      `<button data-v="${k}" aria-pressed="${k===vista}">${n}</button>`).join('');
+    $('#cmpMatSub').innerHTML = {
+      var:  `Variación de cada marca en cada mes, ${S.a1} frente a ${S.a0}.`,
+      peso: `<strong>Qué porcentaje del mes</strong> fue cada marca en ${S.a1}. Las columnas suman
+             100 %: es el reparto del mes, no el crecimiento.`,
+      dpeso:`Cuántos <strong>puntos de peso</strong> gana o pierde cada marca dentro del mes,
+             ${S.a1} frente a ${S.a0}. Una marca puede crecer en euros y aun así perder peso si el
+             mes crece más que ella.`
+    }[vista] + ` Un punto es que esa marca no vendió en ninguno de los dos años ese mes.`;
     $('#cmpMat').innerHTML = `<thead><tr><th>Marca</th>${MS.map(m=>`<th>${m}</th>`).join('')}
       <th>Año</th></tr></thead><tbody>`
       + S.marcas.map(m=>{ const G = S.datos[m] || [];
@@ -2176,10 +2195,31 @@ if(D.comparativa && D.comparativa.length){
         const a0 = p.reduce((a,f)=>a+f.v0,0), a1 = p.reduce((a,f)=>a+f.v1,0);
         return `<tr><td><strong>${m==='TODAS'?'Todas':m}</strong></td>`
           + MS.map((_,i)=>{ const f = G[i];
-              if(!f || f.pct==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
+              if(!f) return '<td class="n" style="color:var(--ink-3)">·</td>';
+              if(vista==='peso'){
+                if(f.q1==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
+                const o = Math.min(1, f.q1/60);
+                return `<td class="n" style="background:color-mix(in srgb,var(--s1) ${
+                  Math.round(o*55)}%, transparent)">${dec(f.q1,0)}%</td>`;
+              }
+              if(vista==='dpeso'){
+                if(f.dq==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
+                const c = f.dq<0 ? 'var(--bad)' : f.dq>0 ? 'var(--good)' : 'var(--ink-3)';
+                return `<td class="n" style="color:${c}">${(f.dq>=0?'+':'−')+dec(Math.abs(f.dq),1)}</td>`;
+              }
+              if(f.pct==null) return '<td class="n" style="color:var(--ink-3)">·</td>';
               const c = f.pct<0 ? 'var(--bad)' : f.pct<10 ? 'var(--warn)' : 'var(--good)';
               return `<td class="n" style="color:${c}">${sg(f.pct)}</td>`; }).join('')
-          + `<td class="n"><strong>${a0?sg(100*(a1/a0-1)):'—'}</strong></td></tr>`;}).join('')
+          + (()=>{ if(vista==='peso'){
+                const tp = S.datos['TODAS'].filter(f=>f&&f.par).reduce((a,f)=>a+f.v1,0);
+                return `<td class="n"><strong>${tp?dec(100*a1/tp,1)+'%':'—'}</strong></td>`; }
+              if(vista==='dpeso'){
+                const T = S.datos['TODAS'].filter(f=>f&&f.par);
+                const t0 = T.reduce((a,f)=>a+f.v0,0), t1 = T.reduce((a,f)=>a+f.v1,0);
+                const dd = (t0&&t1) ? (100*a1/t1 - 100*a0/t0) : null;
+                return `<td class="n"><strong>${dd==null?'—':(dd>=0?'+':'−')+dec(Math.abs(dd),1)}</strong></td>`; }
+              return `<td class="n"><strong>${a0?sg(100*(a1/a0-1)):'—'}</strong></td>`; })()
+          + '</tr>';}).join('')
       + '</tbody>';
     $('#cmpNota').innerHTML = `Todo <strong>neto de IVA</strong>, con el tipo de cada mercado; en
       Seller Central lo verás más alto. Las sesiones van con <strong>máximo por ASIN hijo</strong>
@@ -2188,6 +2228,8 @@ if(D.comparativa && D.comparativa.length){
   }
   $('#cmpMercado').addEventListener('click', e=>{
     const b = e.target.closest('button'); if(!b) return; im = +b.dataset.i; pinta(); });
+  $('#cmpVista').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return; vista = b.dataset.v; pinta(); });
   $('#cmpMarca').addEventListener('click', e=>{
     const b = e.target.closest('button'); if(!b) return; marca = b.dataset.m; pinta(); });
   pinta();
