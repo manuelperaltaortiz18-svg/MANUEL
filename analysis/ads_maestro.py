@@ -26,7 +26,29 @@ f = lambda s: float(s) if (s or '').strip() else 0.0
 MAESTRO = sorted(glob.glob('ads/maestro/*.csv'))
 if not MAESTRO:
     sys.exit('no hay ningun informe maestro en ads/maestro/')
-ULT = MAESTRO[-1]
+
+def _mes_de_ads(p):
+    """El mes que cubre un informe maestro, leido de su columna Mes."""
+    for r in csv.DictReader(open(p, encoding='utf-8-sig')):
+        if r.get('Mes'): return int(r['Mes'])
+    return None
+
+def _hay_venta(mes):
+    return bool(mes and (os.path.exists(f'mensual/2026-{mes:02d}.csv')
+                         or glob.glob(f'parcial/2026-{mes:02d}-*.csv')))
+
+# Se usa el informe mas reciente QUE TENGA venta con la que cruzarse. El gasto
+# de un mes sin Business Report no se puede convertir en TACOS, y poner la
+# pestaña a cero por eso seria peor que dejarla en el ultimo mes completo: el
+# ACOS sigue siendo valido pero el peso sobre el negocio, no.
+ULT = None
+PENDIENTE = None
+for p_ in reversed(MAESTRO):
+    m_ = _mes_de_ads(p_)
+    if _hay_venta(m_):
+        ULT = p_; break
+    if PENDIENTE is None: PENDIENTE = (os.path.basename(p_), m_)
+if ULT is None: ULT = MAESTRO[-1]
 
 # marca del informe de ads -> grupo del panel
 GRUPO = {'ARCOS':'Arcos', 'CUPERINOX':'Cuperinox', 'HENDI':'Hendi',
@@ -89,7 +111,9 @@ MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
 nm = MESES_ES[int(MES)-1] if MES else '?'
 periodo = (f"{nm} de {ANIO}" + (f", días 1 a {DIA}" if DIA else ", mes cerrado")
            + " · España · cifras BRUTAS, con IVA")
+MESES_ES2 = MESES_ES if 'MESES_ES' in dir() else None
 json.dump(dict(periodo=periodo,
+               pendiente=(dict(fichero=PENDIENTE[0], mes=PENDIENTE[1]) if PENDIENTE else None),
                nota=('En bruto a proposito, para que el ACOS cuadre con la consola de Amazon Ads. '
                      'Gasto y venta cubren la misma ventana y el mismo mercado.'),
                fuente=os.path.basename(ULT), venta_de=os.path.basename(FUENTE) if FUENTE else None,

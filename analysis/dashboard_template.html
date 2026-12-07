@@ -1800,6 +1800,10 @@ if(D.adsPais && D.adsPais.paises && D.adsPais.paises.length){
     const d2 = (n,o_) => (n!=null && o_!=null) ? dSpan(pct(n,o_)) : '';
     $('#apHead').innerHTML = `Ventana <strong>${VEN}</strong> en los dos años, idéntica, para que
       la comparación sea limpia. El ACOS incluye el arrastre a otros productos del catálogo.`
+      + (D.ads && D.ads.pendiente ? ` <strong>Hay un informe de ads más reciente
+        (${D.ads.pendiente.fichero}) que todavía no se puede usar:</strong> falta el Business
+        Report de ese mes, y sin venta no hay TACOS. El ACOS de ese informe sí es válido, pero
+        el peso sobre el negocio no.` : '')
       + (o.tacos ? ` El <strong>TACOS</strong> mide lo que pesa la publicidad sobre
         <strong>todo</strong> el negocio del país, no solo sobre lo que el anuncio se atribuye:
         es la cifra que dice si el mercado depende de la inversión o vende solo.` : '');
