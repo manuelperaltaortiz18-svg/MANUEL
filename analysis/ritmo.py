@@ -98,7 +98,44 @@ T = dict(dias=DIAS, dias_mes=DIAS_MES, mes=MESES_ES[MES-1], anio=ANIO,
          v_ant=round(sum(PM.values())) if PM else None,
          ref=os.path.basename(REF), hay_ref=HAY_REF,
          falta=None if HAY_REF else REF)
-json.dump(dict(total=T, filas=filas), open('ritmo.json','w'), ensure_ascii=False)
+
+# --- forma intramensual del ano anterior ---------------------------------
+# Para que el presupuesto de publicidad siga a la venta y no al calendario.
+# Hasta ahora solo se sabia la cuota del dia de corte; con varios parciales del
+# mismo mes del ano pasado se sabe COMO se reparte el mes por tramos. Importa:
+# en diciembre de 2025 Cuperinox hizo el 40,9% del mes del 22 al 31, asi que
+# replegar al final (que es lo que parecia sensato por el corte de entrega)
+# habria apagado la publicidad en el tramo mayor.
+FORMA = None
+if PM:
+    _cortes = []
+    for _f in sorted(glob.glob(f'parcial/{ANIO-1}-{MES:02d}-*.csv')):
+        _m = re.search(rf'{ANIO-1}-{MES:02d}-(\d\d)\.csv$', _f)
+        if _m: _cortes.append((int(_m.group(1)), _f))
+    _cortes.sort()
+    if _cortes:
+        _acum = [(d, por_marca(f)[0]) for d, f in _cortes] + [(DIAS_MES, PM)]
+        _marcas = [m for m, v in PM.most_common() if v >= 500]
+        tramos, _prev_d, _prev = [], 0, collections.Counter()
+        for _d, _g in _acum:
+            _dd = _d - _prev_d
+            if _dd <= 0: continue          # un corte repetido no es un tramo
+            tramos.append(dict(
+                desde=_prev_d + 1, hasta=_d, dias=_dd,
+                marcas={m: dict(v=round(_g[m] - _prev[m], 2),
+                                dia=round((_g[m] - _prev[m]) / _dd, 2),
+                                cuota=round(100 * (_g[m] - _prev[m]) / PM[m], 1) if PM[m] else None,
+                                idx=round(((_g[m] - _prev[m]) / _dd) / (PM[m] / DIAS_MES), 2)
+                                    if PM[m] else None)
+                         for m in _marcas},
+                v=round(sum(_g[m] - _prev[m] for m in _marcas), 2)))
+            _prev_d, _prev = _d, _g
+        FORMA = dict(anio=ANIO - 1, mes=MES, dias_mes=DIAS_MES,
+                     cortes=[d for d, _ in _cortes], marcas=_marcas,
+                     total={m: round(PM[m], 2) for m in _marcas}, tramos=tramos)
+
+json.dump(dict(total=T, filas=filas, forma=FORMA),
+          open('ritmo.json','w'), ensure_ascii=False)
 
 if __name__ == '__main__':
     print(f"RITMO DE {MESES_ES[MES-1].upper()} {ANIO} — dias 1 a {DIAS} de {DIAS_MES}\n")
@@ -121,3 +158,17 @@ if __name__ == '__main__':
         yy = f"{f['yoy']:+.0f}%" if f['yoy'] is not None else 'n/d'
         pr = f"{f['proy']:,.0f}" if f['proy'] is not None else 'n/d'
         print(f"{f['marca']:14s}{f['v']:>10,.0f}{f['dia']:>9,.0f}{da:>10s}{yy:>8s}{f['mom']:>+12.0f}%{pr:>12s}")
+
+    if FORMA:
+        print(f"\nFORMA DE {MESES_ES[MES-1].upper()} {FORMA['anio']} — como se reparte el mes (neto)")
+        print("  El indice es EUR/dia del tramo entre EUR/dia medio del mes: >1 es tramo fuerte.")
+        anc = f"  {'tramo':10s}{'dias':>5s}"
+        for m in FORMA['marcas'][:5]: anc += f"{m[:11]:>13s}"
+        print(anc)
+        for t in FORMA['tramos']:
+            tr = str(t['desde']) + '-' + str(t['hasta'])
+            ln = f"  {tr:10s}{t['dias']:5d}"
+            for m in FORMA['marcas'][:5]:
+                d = t['marcas'][m]
+                ln += f"{d['cuota']:>8.1f}% {d['idx']:>3.2f}" if d['cuota'] is not None else f"{'n/d':>13s}"
+            print(ln)

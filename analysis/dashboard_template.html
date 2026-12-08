@@ -272,6 +272,12 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <div class="kpis" id="ritKpis"></div>
   <div class="scroll" style="margin-top:14px"><table id="ritTab"></table></div>
   <p class="note" id="ritNota"></p>
+  <div id="frmBox" style="margin-top:20px" hidden>
+    <h3 style="margin:0 0 4px;font-size:15px">Cómo se reparte el mes</h3>
+    <p id="frmSub" style="margin:0 0 10px"></p>
+    <div class="scroll"><table id="frmTab"></table></div>
+    <p class="note" id="frmNota"></p>
+  </div>
 </section>
 
 <section id="cmpSec" data-tab="comparativa" data-ord="1" hidden>
@@ -2523,6 +2529,36 @@ if(D.ritmo && D.ritmo.filas.length && !D.ritmo.total.vacio){
       <td class="n">${pil(yoy)}</td><td class="n">${pil(mom)}</td>
       <td class="n">${T.proy==null?'n/d':eur(T.proy)}</td></tr></tbody>`;
   const cae = R.filter(f=>f.yoy!=null && f.yoy<0);
+  // Forma intramensual del año anterior: donde cae la venta dentro del mes.
+  // Sirve para que el presupuesto de publicidad siga a la venta y no al
+  // calendario. Sin esto solo se sabia la cuota del dia de corte.
+  const FR = D.ritmo.forma;
+  $('#frmBox').hidden = !FR;
+  if(FR){
+    const MS = FR.marcas.slice(0,6);
+    $('#frmSub').innerHTML = `Reparto real de <strong>${T.mes} de ${FR.anio}</strong>, por tramos,
+      a partir de los Business Report parciales de ese mes. Cada celda es el
+      <strong>% del mes</strong> que cayó en el tramo y el <strong>índice</strong> de €/día
+      frente a la media del mes: por encima de 1 es tramo fuerte. Cifras netas.`;
+    $('#frmTab').innerHTML = `<thead><tr><th>Tramo</th><th>Días</th>`
+      + MS.map(m=>`<th>${m}</th>`).join('') + `</tr></thead><tbody>`
+      + FR.tramos.map(t => `<tr><td>${t.desde}–${t.hasta}</td><td class="n">${t.dias}</td>`
+        + MS.map(m => {
+            const d = t.marcas[m];
+            if(!d || d.cuota==null) return '<td class="n">—</td>';
+            const cl = d.idx>=1.15 ? 'g' : (d.idx<=0.85 ? 'b' : 'w');
+            return `<td class="n"><strong>${dec(d.cuota,1)}%</strong>
+              <span class="pill ${cl}">${dec(d.idx,2)}</span></td>`;
+          }).join('') + '</tr>').join('') + '</tbody>';
+    const pico = {};
+    MS.forEach(m => { let b=null; FR.tramos.forEach(t => {
+      const d=t.marcas[m]; if(d && d.idx!=null && (!b || d.idx>b.idx)) b={t:t,idx:d.idx}; }); pico[m]=b; });
+    $('#frmNota').innerHTML = 'Tramo más fuerte de cada marca: '
+      + MS.filter(m=>pico[m]).map(m => `<strong>${m}</strong> días ${pico[m].t.desde}–${pico[m].t.hasta}
+        (índice ${dec(pico[m].idx,2)})`).join(' · ')
+      + '. Ahí es donde el presupuesto de publicidad tiene que estar arriba, no en el día 1.';
+  }
+
   $('#ritNota').innerHTML = (T.proy==null
     ? `No hay proyección: se calcularía con la forma real que tuvo el mes el año pasado, y para
        eso hace falta <code>${T.falta}</code>. Proyectar en línea recta no vale en ${T.mes} —
