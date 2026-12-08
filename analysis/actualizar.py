@@ -143,8 +143,11 @@ def cobertura():
     # Estas dos comparan 2025 contra 2026 en ventana identica. No van retrasadas:
     # se paran donde se acaba el dato del año anterior. Extenderlas exige el
     # informe de publicidad de 2025 para el mismo tramo, no tocar el script.
-    d = _j('ads_pais.json');     out.append(('Publicidad por pais', (d.get('ventana','?') if d else '?')
-                                             + ' — ventana identica 25/26', 'diseño'))
+    d = _j('ads_pais.json')
+    _vh = (d or {}).get('ventana_hoy')
+    out.append(('Publicidad por pais', (d.get('ventana','?') if d else '?')
+                + ' — ventana identica 25/26'
+                + (f' · 2026 hasta hoy: {_vh}' if _vh else ''), 'diseño'))
     d = _j('roi.json');          out.append(('ROI', (d.get('ventana','?') if d else '?')
                                              + ' — ventana identica 25/26', 'diseño'))
     d = _j('inventario.json');   out.append(('Inventario', ' · '.join(d['resumen']['ventanas']) if d else '?', True))

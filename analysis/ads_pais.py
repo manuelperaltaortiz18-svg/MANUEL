@@ -1,6 +1,7 @@
-"""Publicidad por pais y marca, ventana identica en los dos anos (ene-20 oct).
-Fuente: informe de producto anunciado, que es el unico que trae el mercado."""
-import csv, json, collections
+"""Publicidad por pais y marca.
+Dos bloques: interanual con ventana identica (ene-20 oct, donde acaba el export
+de 2025) y 2026 hasta hoy desde los informes maestros, que llegan a diciembre."""
+import csv, json, collections, re
 
 F25, F26 = 'ads/terminos/producto_anunciado_2025.csv', 'ads/terminos/producto_anunciado_2026.csv'
 VENTANA = 'ene–20 oct'
@@ -92,7 +93,62 @@ for p in paises:
     OUT.append(dict(code=p, nombre=NOMBRE.get(p, p), a=mix(tot(A)), b=mix(t26),
                     marcas=marcas, tacos=tac))
 
-json.dump(dict(ventana=VENTANA, paises=OUT), open('ads_pais.json', 'w'),
+
+# --- 2026 hasta hoy, desde los informes maestros -------------------------
+# El interanual se queda clavado en 20 oct porque es donde acaba el export de
+# 2025. Pero el 2026 por mercado SI llega a diciembre: los maestros traen pais.
+# Se publica aparte para que la pestana no parezca desactualizada cuando lo
+# unico que falta es la referencia del ano anterior.
+CODE_MAESTRO = {'ES': 'AMAZON_ES', 'FR': 'UAMAZON_FR', 'IT': 'AMAZON_IT',
+                'DE': 'AMAZON_DE', 'NL': 'AMAZON_NL'}
+MES_TXT = {1:'enero',2:'febrero',3:'marzo',4:'abril',5:'mayo',6:'junio',7:'julio',
+           8:'agosto',9:'septiembre',10:'octubre',11:'noviembre',12:'diciembre'}
+
+def _mes_maestro(p):
+    for x in csv.DictReader(open(p, encoding='utf-8-sig')):
+        try: return int(str(x.get('Mes', '')).strip()[:2].rstrip('-'))
+        except Exception: return None
+    return None
+
+def _ultimos_maestros():
+    """Un fichero por mes: el ultimo snapshot de cada uno, nunca la suma."""
+    por = {}
+    for p in sorted(_g.glob('ads/maestro/ADS_*.csv')):
+        m = _mes_maestro(p)
+        if m: por[m] = p            # sorted() deja el 'hasta' mas alto al final
+    return por
+
+HOY, VENTANA_HOY = [], None
+_por = _ultimos_maestros()
+if _por:
+    _ult = max(_por)
+    _dia = re.search(r'hasta_(\d+)', _o.path.basename(_por[_ult]))
+    VENTANA_HOY = (f"{MES_TXT[min(_por)]}–{MES_TXT[_ult]}"
+                   + (f" (dia {int(_dia.group(1))})" if _dia else ''))
+    _H = collections.defaultdict(lambda: dict(c=0., cl=0., im=0., vp=0., vh=0., u=0.))
+    for _m, _p in sorted(_por.items()):
+        for x in csv.DictReader(open(_p, encoding='utf-8-sig')):
+            cod = CODE_MAESTRO.get((x['País de la campaña'] or '').strip())
+            if not cod: continue
+            marca = (x['Marca del producto anunciado'] or 'Sin marca').upper()
+            a = _H[(cod, marca)]
+            a['c'] += f(x['Coste total']); a['cl'] += f(x['Clics']); a['im'] += f(x['Impresiones'])
+            a['vp'] += f(x['Ventas (promocionadas)']); a['vh'] += f(x['Ventas (halo)'])
+            a['u'] += f(x['Unidades vendidas (producto promocionado)'])
+    for cod in sorted({c for c, _ in _H}, key=lambda c: -sum(d['c'] for (q, _), d in _H.items() if q == c)):
+        t = dict(c=0., cl=0., im=0., vp=0., vh=0., u=0.)
+        for (q, _), d in _H.items():
+            if q == cod:
+                for k in t: t[k] += d[k]
+        if t['c'] < 20: continue
+        ms = []
+        for m in sorted({mm for (q, mm) in _H if q == cod}, key=lambda m: -_H[(cod, m)]['c']):
+            if _H[(cod, m)]['c'] < 10: continue
+            ms.append(dict(marca=m.title(), eq=EQUILIBRIO.get(m), b=mix(_H[(cod, m)])))
+        HOY.append(dict(code=cod, nombre=NOMBRE.get(cod, cod), b=mix(t), marcas=ms))
+
+json.dump(dict(ventana=VENTANA, paises=OUT,
+                ventana_hoy=VENTANA_HOY, hoy=HOY), open('ads_pais.json', 'w'),
           ensure_ascii=False, indent=1)
 
 print(f"ventana {VENTANA} · {len(OUT)} mercados")
@@ -102,3 +158,10 @@ for o in OUT:
     print(f"{o['nombre']:14s}{g(o['a'],'c','{:,.0f}'):>11s}{g(o['b'],'c','{:,.0f}'):>11s}"
           f"{g(o['a'],'acos','{:.1f}%'):>9s}{g(o['b'],'acos','{:.1f}%'):>9s}"
           f"{g(o['b'],'roas','{:.2f}'):>9s}{len(o['marcas']):>8d}")
+
+if HOY:
+    print(f"\n2026 hasta hoy ({VENTANA_HOY}) · {len(HOY)} mercados")
+    for o in HOY:
+        g = lambda d, k, fm: (fm.format(d[k]) if d.get(k) is not None else '—')
+        print(f"  {o['nombre']:14s} gasto {o['b']['c']:9,.0f}  ACOS {g(o['b'],'acos','{:.1f}%'):>7s}"
+              f"  ROAS {g(o['b'],'roas','{:.2f}'):>6s}  marcas {len(o['marcas'])}")

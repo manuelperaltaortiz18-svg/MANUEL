@@ -625,6 +625,12 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
     <div class="seg" id="apSeg" role="group" aria-label="Mercado"></div>
   </div>
   <div class="kpis" id="apKpis"></div>
+  <div id="apHoyBox" style="margin-top:18px" hidden>
+    <p id="apHoySub" style="margin:0 0 8px"></p>
+    <div class="kpis" id="apHoyKpis"></div>
+    <div class="scroll" style="margin-top:12px"><table id="apHoyTab"></table></div>
+  </div>
+  <h3 style="margin:22px 0 6px;font-size:15px">Interanual, ventana idéntica</h3>
   <div class="scroll" style="margin-top:16px"><table id="apTab"></table></div>
   <p class="note" id="apNota"></p>
 
@@ -1829,6 +1835,41 @@ if(D.adsPais && D.adsPais.paises && D.adsPais.paises.length){
     ] : [])
      .map(([k,v,d]) => `<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div>
       <div class="d">${d||''}</div></div>`).join('');
+
+    // 2026 hasta hoy: los maestros llegan a diciembre aunque el interanual
+    // se quede en 20 oct por falta de referencia de 2025. Sin esto la pestaña
+    // parece desatendida cuando lo unico que falta es el ano anterior.
+    const HY = (D.adsPais.hoy||[]).find(x => x.code===selP);
+    $('#apHoyBox').hidden = !HY;
+    if(HY){
+      const h=HY.b;
+      $('#apHoySub').innerHTML = `<strong>2026 hasta hoy · ${D.adsPais.ventana_hoy||''}</strong>
+        — del informe maestro, que sí llega a diciembre. No hay columna de 2025 porque el
+        export del año anterior acaba el 20 de octubre: para comparar estos meses hace falta
+        el informe de producto anunciado de 2025 hasta el 31 de diciembre.`;
+      $('#apHoyKpis').innerHTML = [
+        ['Gasto', eur(h.c), ''],
+        ['Venta atribuida', eur(h.v), ''],
+        ['ROAS', h.roas!=null?dec(h.roas,2)+'×':'—', ''],
+        ['ACOS', h.acos!=null?dec(h.acos,1)+'%':'—', ''],
+        ['CPC', h.cpc!=null?dec(h.cpc,3)+' €':'—', ''],
+        ['Arrastre', h.halo!=null?dec(h.halo,1)+'%':'—', 'de la venta atribuida']
+      ].map(([k,v,d]) => `<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div>
+        <div class="d">${d||''}</div></div>`).join('');
+      $('#apHoyTab').innerHTML = `<thead><tr><th>Marca</th><th>Gasto</th><th>Venta atribuida</th>
+        <th>ACOS</th><th>Equilibrio</th><th>Veredicto</th></tr></thead><tbody>`
+        + HY.marcas.map(m => {
+        const B_=m.b, eq=m.eq, sb=(eq!=null&&B_.acos!=null)?B_.acos-eq:null;
+        const pl = sb==null ? '<span style="color:var(--ink-3)">—</span>'
+          : sb > 2  ? `<span class="pill b">pierde ${dec(sb,1)} pp</span>`
+          : sb > -2 ? `<span class="pill w">al límite</span>`
+          : `<span class="pill g">margen de ${dec(-sb,1)} pp</span>`;
+        return `<tr><td>${m.marca}</td><td class="n"><strong>${eur(B_.c)}</strong></td>
+          <td class="n">${eur(B_.v)}</td>
+          <td class="n">${B_.acos!=null?dec(B_.acos,1)+'%':'—'}</td>
+          <td class="n" style="color:var(--ink-3)">${eq!=null?dec(eq,1)+'%':'—'}</td>
+          <td class="n">${pl}</td></tr>`;}).join('') + '</tbody>';
+    }
 
     const M = o.marcas.filter(m => m.b);
     $('#apTab').innerHTML = `<thead><tr><th>Marca</th><th>Gasto 2025</th><th>Gasto 2026</th>
