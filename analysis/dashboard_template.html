@@ -646,6 +646,11 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   </div>
   <div class="scroll"><table id="adsTab"></table></div>
   <p class="note" id="adsNote"></p>
+  <div id="adsRefBox" style="margin-top:18px" hidden>
+    <h3 style="margin:0 0 4px;font-size:15px">Mismo mes del año anterior</h3>
+    <p id="adsRefSub" style="margin:0 0 10px"></p>
+    <div class="scroll"><table id="adsRefTab"></table></div>
+  </div>
   <div class="shead" style="margin-top:34px">
     <h2 style="font-size:17px">¿Ha salido a cuenta subir la publicidad?</h2>
     <p id="roiHead"></p>
@@ -1945,6 +1950,33 @@ if(D.ads && D.ads.rows.length){
       <td class="n">${dec(100*tg/tv,2)}%</td><td class="n"></td>
       <td class="n"></td><td class="n"></td></tr></tbody>`;
   const bad = R.filter(r=>r.neto<0), zero = R.filter(r=>!r.gasto && r.v>100000);
+  // Referencia del ano anterior. El informe maestro no existia en 2025, asi que
+  // el gasto sale de restar las dos ventanas del informe de producto anunciado
+  // (ano completo menos ene-20oct) y repartir el tramo al mes por venta bruta.
+  // Es inferencia declarada, no dato: por eso va en su propio bloque.
+  const RF = D.ads.ref25;
+  $('#adsRefBox').hidden = !RF;
+  if(RF){
+    const porDia = {}; R.forEach(r => { porDia[r.marca.replace(' (grupo)','')] = r; });
+    const dHoy = (D.ads.periodo.match(/días 1 a (\d+)/)||[])[1];
+    $('#adsRefSub').innerHTML = `Gasto del mismo mes de <strong>${RF.anio}</strong>, para saber si
+      este año se está invirtiendo más o menos en el mes que más vende.
+      <strong>Inferencia, no dato medido:</strong> ${RF.ventana}. El dato directo exigiría el
+      informe de producto anunciado de ${RF.anio} con el desglose mensual marcado.`;
+    $('#adsRefTab').innerHTML = `<thead><tr><th>Marca</th><th>Gasto ${RF.anio}</th>
+      <th>€/día ${RF.anio}</th><th>€/día hoy</th><th>Variación</th>
+      <th>TACOS ${RF.anio}</th><th>TACOS hoy</th></tr></thead><tbody>`
+      + RF.filas.map(r => {
+        const h = porDia[r.marca], hd = (h && dHoy) ? h.gasto/(+dHoy) : null;
+        const vr = (hd!=null && r.dia) ? 100*(hd/r.dia-1) : null;
+        return `<tr><td>${r.marca}</td><td class="n">${eur(r.gasto)}</td>
+          <td class="n">${eur(r.dia)}</td>
+          <td class="n"><strong>${hd!=null?eur(hd):'—'}</strong></td>
+          <td class="n">${vr==null?'—':dSpan(vr)}</td>
+          <td class="n" style="color:var(--ink-3)">${r.tacos!=null?dec(r.tacos,2)+'%':'—'}</td>
+          <td class="n">${h?dec(h.tacos,2)+'%':'—'}</td></tr>`;}).join('') + '</tbody>';
+  }
+
   $('#adsNote').innerHTML =
     `TACOS global <strong>${dec(100*tg/tv,2)}%</strong>.
      <strong>«% con atribución»</strong> es la parte del gasto para la que conozco la venta que

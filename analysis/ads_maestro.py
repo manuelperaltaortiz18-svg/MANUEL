@@ -112,12 +112,65 @@ nm = MESES_ES[int(MES)-1] if MES else '?'
 periodo = (f"{nm} de {ANIO}" + (f", días 1 a {DIA}" if DIA else ", mes cerrado")
            + " · España · cifras BRUTAS, con IVA")
 MESES_ES2 = MESES_ES if 'MESES_ES' in dir() else None
+
+# --- referencia del mismo mes del ano anterior ----------------------------
+# El informe maestro solo existe desde noviembre de 2026, asi que no hay con
+# que comparar el mes en curso. Lo que si hay es el informe de producto
+# anunciado de 2025 en dos ventanas (ene-20oct y ano completo): la resta da el
+# gasto MEDIDO del tramo 21oct-31dic por marca. De ahi a un mes concreto hay
+# que repartir, y se reparte por venta bruta del tramo. Es una inferencia, no
+# un dato: se apoya en que el ACOS del tramo es estable (12,2% Cuperinox).
+# El dato directo exigiria el mismo informe con el desglose mensual marcado.
+REF_FULL = 'ads/terminos/producto_anunciado_2025_full.csv'
+REF_W    = 'ads/terminos/producto_anunciado_2025.csv'
+MARCA_REF = {'BIOLEAF': 'Vinfer', 'VINFERMATON': 'Vinfer', 'VINFER': 'Vinfer',
+             'VINCARE': 'Vinfer', 'WINS': 'Vinfer', 'ARCOS': 'Arcos',
+             'CUPERINOX': 'Cuperinox', 'HENDI': 'Hendi'}
+LARGO_M = [31,28,31,30,31,30,31,31,30,31,30,31]
+
+def _gasto_ref(path):
+    g = collections.Counter()
+    if not os.path.exists(path): return None
+    for x in csv.DictReader(open(path, encoding='utf-8-sig')):
+        m = MARCA_REF.get((x['Marca del producto anunciado'] or '').upper())
+        if m:
+            try: g[m] += float(x['Coste total'] or 0)
+            except ValueError: pass
+    return g
+
+REF25 = None
+_fu, _w = _gasto_ref(REF_FULL), _gasto_ref(REF_W)
+_MESN = int(str(MES).strip()[:2].rstrip('-')) if MES else None
+if _fu and _w and _MESN in (11, 12):      # el tramo medido solo cubre 21oct-31dic
+    def _vb(path):
+        g = collections.Counter()
+        if not os.path.exists(path): return g
+        for r in load(path):              # BRUTO, como todo lo de publicidad
+            g[marca_de(r, HER)] += r['sales']
+        return g
+    _oct, _nov, _dic = _vb('mensual/2025-10.csv'), _vb('mensual/2025-11.csv'), _vb('mensual/2025-12.csv')
+    _mesv = {11: _nov, 12: _dic}[_MESN]
+    _dias = LARGO_M[_MESN-1]
+    filas_ref = []
+    for m in ('Cuperinox', 'Arcos', 'Hendi', 'Vinfer'):
+        gt = _fu[m] - _w[m]
+        tramo = _oct[m]*11/31 + _nov[m] + _dic[m]
+        if tramo <= 0: continue
+        vm = _mesv[m]
+        gm = gt * vm / tramo
+        filas_ref.append(dict(marca=m, gasto_tramo=round(gt, 2), gasto=round(gm, 2),
+                              dia=round(gm/_dias, 2), v=round(vm, 2),
+                              tacos=round(100*gm/vm, 2) if vm else None))
+    REF25 = dict(anio=2025, mes=_MESN, dias=_dias,
+                 ventana='21 oct – 31 dic 2025 medido, repartido al mes por venta bruta',
+                 filas=filas_ref)
+
 json.dump(dict(periodo=periodo,
                pendiente=(dict(fichero=PENDIENTE[0], mes=PENDIENTE[1]) if PENDIENTE else None),
                nota=('En bruto a proposito, para que el ACOS cuadre con la consola de Amazon Ads. '
                      'Gasto y venta cubren la misma ventana y el mismo mercado.'),
                fuente=os.path.basename(ULT), venta_de=os.path.basename(FUENTE) if FUENTE else None,
-               rows=rows),
+               rows=rows, ref25=REF25),
           open('ads_summary.json','w'), ensure_ascii=False)
 
 if __name__ == '__main__':
@@ -130,3 +183,10 @@ if __name__ == '__main__':
               f"{r['vta']:11,.0f}{r['acos']:6.1f}%{r['tacos']:6.2f}%{r['neto_act']:12,.0f}")
     tg = sum(r['gasto'] for r in rows); tv = sum(r['v'] for r in rows)
     print(f"{'TOTAL':16s}{tv:11,.0f}{tg:9,.0f}" + ' '*28 + f"{100*tg/tv if tv else 0:6.2f}%")
+
+    if REF25:
+        print(f"\nREFERENCIA · mismo mes de {REF25['anio']} (inferido: {REF25['ventana']})")
+        print(f"  {'marca':11s}{'gasto mes':>11s}{'EUR/dia':>9s}{'venta':>12s}{'TACOS':>8s}")
+        for r in REF25['filas']:
+            print(f"  {r['marca']:11s}{r['gasto']:11,.0f}{r['dia']:9,.0f}{r['v']:12,.0f}"
+                  + f"{(('%.2f%%' % r['tacos']) if r['tacos'] is not None else '-'):>8s}")
