@@ -109,8 +109,25 @@ for k in sorted(set(A) | set(V), key=lambda x: -V.get(x, 0)):
 MESES_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto',
             'septiembre','octubre','noviembre','diciembre']
 nm = MESES_ES[int(MES)-1] if MES else '?'
-periodo = (f"{nm} de {ANIO}" + (f", días 1 a {DIA}" if DIA else ", mes cerrado")
+# El informe de ads y el Business Report casi nunca cortan el mismo dia. Si no
+# coinciden hay que DECIRLO: con mas dias de venta que de gasto el TACOS sale
+# bajo, y la nota que decia "misma ventana" paso a ser falsa en cuanto llego el
+# parcial del dia 9 contra un maestro del dia 6.
+_mads = re.search(r'hasta_(\d+)', os.path.basename(ULT))
+DIA_ADS = int(_mads.group(1)) if _mads else None
+DESCUADRE = (DIA_ADS is not None and DIA is not None and DIA_ADS != DIA)
+periodo = (f"{nm} de {ANIO}"
+           + (f", gasto días 1 a {DIA_ADS} y venta días 1 a {DIA}" if DESCUADRE
+              else (f", días 1 a {DIA}" if DIA else ", mes cerrado"))
            + " · España · cifras BRUTAS, con IVA")
+NOTA = ('En bruto a proposito, para que el ACOS cuadre con la consola de Amazon Ads. '
+        + (f'OJO: el gasto llega al dia {DIA_ADS} y la venta al dia {DIA}, asi que el '
+           f'TACOS esta SUBESTIMADO ({DIA-DIA_ADS} dia(s) de venta sin su gasto). El ACOS '
+           'si es valido: gasto y venta atribuida salen del mismo informe.'
+           if DESCUADRE and DIA > DIA_ADS else
+           (f'OJO: el gasto llega al dia {DIA_ADS} y la venta solo al dia {DIA}: el TACOS '
+            'esta SOBREESTIMADO.' if DESCUADRE else
+            'Gasto y venta cubren la misma ventana y el mismo mercado.')))
 MESES_ES2 = MESES_ES if 'MESES_ES' in dir() else None
 
 # --- referencia del mismo mes del ano anterior ----------------------------
@@ -167,8 +184,7 @@ if _fu and _w and _MESN in (11, 12):      # el tramo medido solo cubre 21oct-31d
 
 json.dump(dict(periodo=periodo,
                pendiente=(dict(fichero=PENDIENTE[0], mes=PENDIENTE[1]) if PENDIENTE else None),
-               nota=('En bruto a proposito, para que el ACOS cuadre con la consola de Amazon Ads. '
-                     'Gasto y venta cubren la misma ventana y el mismo mercado.'),
+               nota=NOTA, dia_ads=DIA_ADS, dia_venta=DIA, descuadre=DESCUADRE,
                fuente=os.path.basename(ULT), venta_de=os.path.basename(FUENTE) if FUENTE else None,
                rows=rows, ref25=REF25),
           open('ads_summary.json','w'), ensure_ascii=False)
