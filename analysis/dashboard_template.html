@@ -685,6 +685,22 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <p class="note" id="aaNote"></p>
 </section>
 
+<section data-tab="techo" data-ord="1" id="techoSec">
+  <div class="shead">
+    <h2>Techo de compra</h2>
+    <p>Cuánto se puede pagar como máximo por la mercancía de una referencia para que, después de
+    comisión de Amazon, logística, publicidad e incidencias, quede la contribución que fijes.
+    Sirve para cualquier proveedor: Arcos, los packs, Hendi o uno nuevo. Todo en euros con IVA
+    salvo donde se indique.</p>
+  </div>
+  <div class="kpis" id="tcKpis"></div>
+  <div class="card" style="margin-top:16px;padding:18px 20px">
+    <div id="tcIn" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px 22px"></div>
+  </div>
+  <div class="scroll" style="margin-top:18px"><table id="tcTab"></table></div>
+  <p class="note" id="tcNota"></p>
+</section>
+
 <section data-tab="resumen" data-ord="9">
   <div class="shead"><h2>Lectura</h2></div>
   <div class="finding" id="find"></div>
@@ -2790,6 +2806,7 @@ if(D.makro && D.makro.meta){
     ['b2b',        'Red comercial'],
     ['makro',      'Makro'],
     ['buybox',     'BuyBox perdido'],
+    ['techo',      'Techo de compra'],
     ['comparativa','Mes a mes'],
     ['paises',     'Por país'],
     ['canales',    'Todos los canales'],
@@ -2833,4 +2850,81 @@ $('#foot').innerHTML = `Business Reports de Seller Central, ${N} meses (${D.peri
   <code>python3 build_dashboard.py</code>.`;
 
 draw(); renderMargin();
+
+// ---- Techo de compra ---------------------------------------------------
+// Cuanto se puede pagar por la mercancia para que quede la contribucion fijada.
+// techo = (PVP/IVA) * (1 - acos - incidencias - contribucion) - PVP*comision - L
+// El ACOS y la contribucion se aplican sobre venta NETA; la comision de Amazon
+// sobre PVP bruto, que es como la cobra Amazon.
+(function(){
+  const box = $('#techoSec'); if(!box) return;
+  const C = [
+    ['pvp',   'PVP con IVA',            14.99, 0.5,  200, 0.01, ' €'],
+    ['iva',   'IVA',                    21,    0,    27,  1,    ' %'],
+    ['com',   'Comisión de Amazon',     15,    0,    45,  0.5,  ' %'],
+    ['log',   'Logística por pedido',   4.00,  0,    30,  0.1,  ' €'],
+    ['acos',  'Publicidad (ACOS)',      10,    0,    60,  0.5,  ' %'],
+    ['inc',   'Incidencias y devol.',   2,     0,    25,  0.5,  ' %'],
+    ['cont',  'Contribución objetivo',  15,    0,    60,  0.5,  ' %'],
+  ];
+  const V = {};
+  C.forEach(c => V[c[0]] = c[2]);
+  $('#tcIn').innerHTML = C.map(([k,et,v,mn,mx,st,u]) => `
+    <div>
+      <label for="tc_${k}" style="display:block;font-size:11px;font-weight:600;letter-spacing:.09em;
+        text-transform:uppercase;color:var(--ink-2);margin-bottom:6px">${et}</label>
+      <input id="tc_${k}" type="number" value="${v}" min="${mn}" max="${mx}" step="${st}"
+        style="width:100%;font:600 19px/1 'IBM Plex Mono',monospace;color:var(--ink);
+        background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px">
+      <div style="font-size:11px;color:var(--ink-3);margin-top:4px">${u.trim()}</div>
+    </div>`).join('');
+
+  const techo = (pvp, acos, log) => {
+    const neto = pvp / (1 + V.iva/100);
+    return neto * (1 - acos/100 - V.inc/100 - V.cont/100) - pvp * (V.com/100) - log;
+  };
+
+  function pinta(){
+    C.forEach(c => { const e = $('#tc_'+c[0]); const n = parseFloat(e.value);
+      V[c[0]] = isFinite(n) ? n : c[2]; });
+    const t   = techo(V.pvp, V.acos, V.log);
+    const net = V.pvp / (1 + V.iva/100);
+    const pct = net ? t/net*100 : 0;
+    // PVP minimo si la mercancia costara lo que marca el campo de compra real
+    $('#tcKpis').innerHTML = [
+      ['Techo de compra',  t>0 ? eur(t) : '<span class="pill b">no hay margen</span>',
+        'coste máximo de la mercancía, sin IVA'],
+      ['Sobre venta neta', dec(pct,1)+' %', `la venta neta son ${eur(net)}`],
+      ['Contribución',     dec(V.cont,1)+' %', `objetivo antes de costes fijos`],
+      ['Margen multiplicador', t>0 ? dec(V.pvp/t,2)+'×' : '—',
+        'cuántas veces el coste tiene que ser el PVP'],
+    ].map(([k,v,d]) => `<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div>
+      <div class="d">${d}</div></div>`).join('');
+
+    const AC = [6,10,14,18,22,26,30];
+    const LG = [2,3,4,5,6,8];
+    $('#tcTab').innerHTML = `<thead><tr><th>ACOS \\ logística</th>`
+      + LG.map(l => `<th class="n">${dec(l,2)} €</th>`).join('') + `</tr></thead><tbody>`
+      + AC.map(a => `<tr><td${Math.abs(a-V.acos)<0.75?' style="font-weight:600"':''}>${a} %</td>`
+        + LG.map(l => { const x = techo(V.pvp, a, l);
+            const cl = x<=0 ? 'b' : (x < techo(V.pvp,V.acos,V.log)*0.6 ? 'w' : 'g');
+            const act = (Math.abs(a-V.acos)<0.75 && Math.abs(l-V.log)<0.26);
+            return `<td class="n"${act?' style="outline:2px solid var(--brass);outline-offset:-2px"':''}>`
+              + (x>0 ? `<span class="pill ${cl}">${dec(x,2)} €</span>` : `<span class="pill b">—</span>`)
+              + `</td>`; }).join('') + '</tr>').join('') + '</tbody>';
+
+    $('#tcNota').innerHTML = `Fórmula: <strong>(PVP ÷ ${dec(1+V.iva/100,2)}) × (1 − ACOS − incidencias
+      − contribución) − PVP × comisión − logística</strong>. El ACOS, las incidencias y la contribución
+      se aplican sobre venta <strong>neta</strong>; la comisión de Amazon, sobre PVP <strong>bruto</strong>,
+      que es como la cobra. La logística es el coste total por pedido: entrada, preparación, caja,
+      almacenaje y envío, sin duplicar partidas.
+      <br><br><strong>El ACOS es el supuesto que más mueve el resultado.</strong> Una marca asentada
+      opera al 9-10 %; una marca nueva, sin reseñas ni posición, al 18-24 %. Mirar la fila del ACOS
+      realista, no la del deseado: entre el 10 % y el 18 % el techo de este ejemplo cambia de
+      ${eur(techo(V.pvp,10,V.log))} a ${eur(techo(V.pvp,18,V.log))}.`;
+  }
+  C.forEach(c => $('#tc_'+c[0]).addEventListener('input', pinta));
+  pinta();
+})();
+
 </script>
