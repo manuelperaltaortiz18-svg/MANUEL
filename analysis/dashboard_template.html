@@ -221,17 +221,36 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
 .pctbig{font-family:"IBM Plex Mono";font-weight:600;font-size:14px;
   font-variant-numeric:tabular-nums}
 
-.tabs{position:sticky;top:57px;z-index:19;background:var(--surface);
-  border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;
-  padding:0 20px;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
+/* Diecisiete pestañas no caben en una pantalla. Antes la barra tenia
+   scrollbar-width:none, asi que con raton y sin trackpad NO habia forma de
+   llegar a las ultimas: ni flecha, ni barra que arrastrar. Ahora hay flechas
+   a los lados, barra visible, rueda del raton en horizontal y la pestaña
+   activa se trae sola a la vista. */
+.tabsbar{position:sticky;top:57px;z-index:19;background:var(--surface);
+  border-bottom:1px solid var(--line);display:flex;align-items:stretch}
+.tabs{flex:1;display:flex;gap:2px;overflow-x:auto;padding:0 20px;
+  scroll-behavior:smooth;scrollbar-width:thin;
+  scrollbar-color:var(--line) transparent;overscroll-behavior-x:contain}
+.tabs::-webkit-scrollbar{height:6px}
+.tabs::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.tabs::-webkit-scrollbar-thumb:hover{background:var(--ink-3)}
+.tabs::-webkit-scrollbar-track{background:transparent}
+.tnav{flex:0 0 auto;width:30px;border:0;cursor:pointer;color:var(--ink-3);
+  background:var(--surface);font:400 17px/1 "IBM Plex Sans",sans-serif;padding:0}
+.tnav:hover{color:var(--ink);background:var(--line)}
+.tnav:focus-visible{outline:2px solid var(--brass);outline-offset:-3px}
+.tnav[hidden]{display:none}
+.tnav:disabled{opacity:.28;cursor:default}
+.tnav:disabled:hover{color:var(--ink-3);background:var(--surface)}
+.tnav.l{box-shadow:6px 0 8px -6px rgba(0,0,0,.28)}
+.tnav.r{box-shadow:-6px 0 8px -6px rgba(0,0,0,.28)}
 .tabs button{font:600 13px/1 "IBM Plex Sans",sans-serif;color:var(--ink-3);background:none;
   border:0;border-bottom:2px solid transparent;padding:13px 14px;cursor:pointer;
   white-space:nowrap;margin-bottom:-1px}
 .tabs button:hover{color:var(--ink-2)}
 .tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brass)}
 .tabs button:focus-visible{outline:2px solid var(--brass);outline-offset:-3px}
-@media(max-width:700px){.tabs{top:auto;position:static}}
+@media(max-width:700px){.tabsbar{top:auto;position:static}.tnav{display:none}}
 </style>
 
 <header><div class="hin">
@@ -248,7 +267,11 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   </div>
 </div></header>
 
-<nav class="tabs" id="tabs" role="tablist" aria-label="Secciones"></nav>
+<div class="tabsbar">
+  <button class="tnav l" id="tabPrev" type="button" aria-label="Pestañas anteriores" hidden>&lsaquo;</button>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones"></nav>
+  <button class="tnav r" id="tabNext" type="button" aria-label="Pestañas siguientes" hidden>&rsaquo;</button>
+</div>
 
 <div class="wrap">
 
@@ -2909,6 +2932,8 @@ if(D.makro && D.makro.meta){
     [...nav.children].forEach(b => b.setAttribute('aria-selected', b.dataset.t===k));
     if(guardar){ try{ localStorage.setItem('panel-tab', k); }catch(e){} }
     window.scrollTo({top:0, behavior:'instant'});
+    const act = [...nav.children].find(b => b.dataset.t===k);
+    if(act && act.scrollIntoView) act.scrollIntoView({block:'nearest', inline:'nearest'});
   }
   nav.addEventListener('click', e=>{
     const b = e.target.closest('button'); if(b) abrir(b.dataset.t, true);
@@ -2919,10 +2944,40 @@ if(D.makro && D.makro.meta){
     const n=bs[(i + (e.key==='ArrowRight'?1:bs.length-1)) % bs.length];
     n.focus(); abrir(n.dataset.t, true); e.preventDefault();
   });
+  // Flechas, barra y rueda. Con diecisiete pestañas y un raton normal no habia
+  // manera de llegar a las ultimas: la barra estaba oculta por CSS.
+  const bPrev = document.getElementById('tabPrev'), bNext = document.getElementById('tabNext');
+  const EPS = 2;
+  function estado(){
+    // Las flechas se DESACTIVAN en los extremos, no se ocultan: esconderlas movia
+    // la barra entera 30 px cada vez que se llegaba a un extremo y el boton se te
+    // iba de debajo del raton a mitad de clic.
+    const sobra = nav.scrollWidth - nav.clientWidth > EPS;
+    bPrev.hidden = bNext.hidden = !sobra;
+    bPrev.disabled = nav.scrollLeft <= EPS;
+    bNext.disabled = nav.scrollLeft >= nav.scrollWidth - nav.clientWidth - EPS;
+  }
+  const mover = d => nav.scrollBy({left: d * Math.max(140, nav.clientWidth * 0.7),
+                                   behavior: 'smooth'});
+  bPrev.addEventListener('click', ()=>mover(-1));
+  bNext.addEventListener('click', ()=>mover(1));
+  nav.addEventListener('scroll', estado, {passive:true});
+  window.addEventListener('resize', estado);
+  // la rueda vertical mueve la barra en horizontal: sin esto, con raton de
+  // rueda unica la barra no se mueve al pasar por encima
+  nav.addEventListener('wheel', e=>{
+    if(Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    if(nav.scrollWidth - nav.clientWidth <= EPS) return;
+    nav.scrollLeft += e.deltaY; e.preventDefault();
+  }, {passive:false});
+
   let ini = vivos[0][0];
   try{ const g=localStorage.getItem('panel-tab');
        if(g && vivos.some(([k])=>k===g)) ini=g; }catch(e){}
   abrir(ini, false);
+  estado();
+  // el ancho real de los botones no existe hasta que pinta el navegador
+  requestAnimationFrame(estado);
 })();
 
 $('#foot').innerHTML = `Business Reports de Seller Central, ${N} meses (${D.periodo}).
