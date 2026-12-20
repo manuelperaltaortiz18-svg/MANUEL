@@ -35,7 +35,8 @@ def serie(carpeta, iva):
     out = {}
     for f in sorted(glob.glob(f'{carpeta}/*.csv')):
         m = mes_de(f)
-        if not m or len(os.path.basename(f)) > 15:   # salta parciales AAAA-MM-DD
+        if not m or not re.fullmatch(r'\d{4}-\d{2}\.csv', os.path.basename(f)):
+            # solo meses CERRADOS: un parcial AAAA-MM-DD romperia la serie
             continue
         por = collections.defaultdict(list)
         for r in load(f, iva=iva): por[r['child']].append(r)
