@@ -36,6 +36,7 @@ PASOS = [
     ('makro.py',       ['makro.json'],        ['makro_raw/*.xlsx']),
     ('comparativa.py', ['comparativa.json'], ['mensual/*.csv','fr/mensual/*.csv','it/mensual/*.csv','de/mensual/*.csv','nl/mensual/*.csv']),
     ('paises.py',      ['paises.json'],       ['mensual/*.csv','fr/mensual/*.csv','it/mensual/*.csv','de/mensual/*.csv','nl/mensual/*.csv']),
+    ('ritmo_pais.py',  ['ritmo_pais.json'],  ['parcial/*.csv','fr/parcial/*.csv','it/parcial/*.csv','de/parcial/*.csv','nl/parcial/*.csv','mensual/*.csv','fr/mensual/*.csv','it/mensual/*.csv']),
 ]
 
 # JSON que alimentan el panel y que NINGUN script sabe reconstruir. Es la deuda
@@ -96,6 +97,7 @@ NO_USAN = {
     'hendi_total.py': 'necesita SKU',
     'ads.py':         'solo imprime; la pestaña la alimenta ads_maestro.py',
     'paises.py':      'series por mercado con meses CERRADOS; un parcial rompe la comparacion',
+    'ritmo_pais.py':  None,   # SI lo usa: es la pestaña del mes en curso por mercado
     'comparativa.py': 'solo meses cerrados: un mes a medias no se compara con uno entero',
     'ads_pais.py':    'no cruza con venta, solo con el informe de publicidad',
     'roi.py':         'compara años cerrados',
@@ -174,6 +176,12 @@ def cobertura():
     d = _j('paises.json')
     if d:
         out.append(('Por país', ' · '.join(f"{x['pais']} {len(x['meses'])}m" for x in d), True))
+    d = _j('ritmo_pais.json')
+    if d and d.get('mercados'):
+        det = ' · '.join(f"{x['pais']} {x['ventana']}" + ('' if x['pareado'] else ' (SIN PAREADO)')
+                         for x in d['mercados'])
+        falta = [x['pais'] for x in d['mercados'] if not x['pareado']]
+        out.append(('Ritmo por mercado', det, not falta))
     import parse_br as _pb
     viv = _pb.parciales_vivos()
     out.append(('Serie mensual y BuyBox',

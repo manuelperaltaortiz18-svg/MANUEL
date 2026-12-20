@@ -1,0 +1,260 @@
+{
+ "mercados": [
+  {
+   "pais": "España",
+   "cod": "ES",
+   "corte": "2026-12-19",
+   "dias": 19,
+   "ventana": "1-19 de diciembre",
+   "pareado": true,
+   "prev": "2025-12-19",
+   "v26": 350715.14,
+   "u26": 12694,
+   "ses26": 346578,
+   "v25": 242477.35,
+   "u25": 11186,
+   "pct": 44.6,
+   "pctu": 13.5,
+   "ticket26": 27.63,
+   "ticket25": 21.68,
+   "mes25": 461347.0,
+   "share25": 52.6,
+   "proy": 667284.51,
+   "proypct": 44.6,
+   "marcas": [
+    {
+     "marca": "Cuperinox",
+     "v26": 219072.43,
+     "u26": 6694,
+     "v25": 86838.61,
+     "u25": 4632,
+     "pct": 152.3,
+     "pctu": 44.5
+    },
+    {
+     "marca": "Arcos",
+     "v26": 110651.64,
+     "u26": 5049,
+     "v25": 139205.74,
+     "u25": 5962,
+     "pct": -20.5,
+     "pctu": -15.3
+    },
+    {
+     "marca": "Hendi",
+     "v26": 15743.21,
+     "u26": 476,
+     "v25": 13582.98,
+     "u25": 308,
+     "pct": 15.9,
+     "pctu": 54.5
+    },
+    {
+     "marca": "Grupo Vinfer",
+     "v26": 4696.4,
+     "u26": 412,
+     "v25": 2335.89,
+     "u25": 212,
+     "pct": 101.1,
+     "pctu": 94.3
+    },
+    {
+     "marca": "La Garrafita",
+     "v26": 279.98,
+     "u26": 28,
+     "v25": 0,
+     "u25": 0,
+     "pct": null,
+     "pctu": null
+    },
+    {
+     "marca": "Sin clasificar",
+     "v26": 185.63,
+     "u26": 23,
+     "v25": 406.79,
+     "u25": 57,
+     "pct": -54.4,
+     "pctu": -59.6
+    },
+    {
+     "marca": "Tradineur",
+     "v26": 85.85,
+     "u26": 12,
+     "v25": 94.12,
+     "u25": 14,
+     "pct": -8.8,
+     "pctu": -14.3
+    },
+    {
+     "marca": "Xpartan",
+     "v26": 0,
+     "u26": 0,
+     "v25": 13.21,
+     "u25": 1,
+     "pct": -100.0,
+     "pctu": -100.0
+    }
+   ]
+  },
+  {
+   "pais": "Francia",
+   "cod": "FR",
+   "corte": "2026-12-19",
+   "dias": 19,
+   "ventana": "1-19 de diciembre",
+   "pareado": true,
+   "prev": "2025-12-19",
+   "v26": 34349.5,
+   "u26": 1998,
+   "ses26": 23235,
+   "v25": 22894.74,
+   "u25": 1412,
+   "pct": 50.0,
+   "pctu": 41.5,
+   "ticket26": 17.19,
+   "ticket25": 16.21,
+   "mes25": 31442.16,
+   "share25": 72.8,
+   "proy": 47173.38,
+   "proypct": 50.0,
+   "marcas": [
+    {
+     "marca": "Cuperinox",
+     "v26": 18035.45,
+     "u26": 1281,
+     "v25": 7228.81,
+     "u25": 679,
+     "pct": 149.5,
+     "pctu": 88.7
+    },
+    {
+     "marca": "Arcos",
+     "v26": 15347.84,
+     "u26": 674,
+     "v25": 11310.18,
+     "u25": 573,
+     "pct": 35.7,
+     "pctu": 17.6
+    },
+    {
+     "marca": "Sin clasificar",
+     "v26": 868.09,
+     "u26": 41,
+     "v25": 3927.45,
+     "u25": 153,
+     "pct": -77.9,
+     "pctu": -73.2
+    },
+    {
+     "marca": "Hendi",
+     "v26": 98.12,
+     "u26": 2,
+     "v25": 428.3,
+     "u25": 7,
+     "pct": -77.1,
+     "pctu": -71.4
+    },
+    {
+     "marca": "Grupo Vinfer",
+     "v26": 0.0,
+     "u26": 0,
+     "v25": 0.0,
+     "u25": 0,
+     "pct": null,
+     "pctu": null
+    }
+   ]
+  },
+  {
+   "pais": "Italia",
+   "cod": "IT",
+   "corte": "2026-12-19",
+   "dias": 19,
+   "ventana": "1-19 de diciembre",
+   "pareado": true,
+   "prev": "2025-12-19",
+   "v26": 23151.94,
+   "u26": 1775,
+   "ses26": 24004,
+   "v25": 10193.71,
+   "u25": 862,
+   "pct": 127.1,
+   "pctu": 105.9,
+   "ticket26": 13.04,
+   "ticket25": 11.83,
+   "mes25": 13141.29,
+   "share25": 77.6,
+   "proy": 29846.47,
+   "proypct": 127.1,
+   "marcas": [
+    {
+     "marca": "Cuperinox",
+     "v26": 18229.28,
+     "u26": 1516,
+     "v25": 8398.98,
+     "u25": 749,
+     "pct": 117.0,
+     "pctu": 102.4
+    },
+    {
+     "marca": "Sin clasificar",
+     "v26": 2753.87,
+     "u26": 154,
+     "v25": 111.0,
+     "u25": 2,
+     "pct": 2381.0,
+     "pctu": 7600.0
+    },
+    {
+     "marca": "Arcos",
+     "v26": 2168.8,
+     "u26": 105,
+     "v25": 1585.3,
+     "u25": 110,
+     "pct": 36.8,
+     "pctu": -4.5
+    },
+    {
+     "marca": "Hendi",
+     "v26": 0.0,
+     "u26": 0,
+     "v25": 98.43,
+     "u25": 1,
+     "pct": -100.0,
+     "pctu": -100.0
+    },
+    {
+     "marca": "Grupo Vinfer",
+     "v26": 0.0,
+     "u26": 0,
+     "v25": 0,
+     "u25": 0,
+     "pct": null,
+     "pctu": null
+    }
+   ]
+  }
+ ],
+ "grupo": {
+  "mercados": [
+   "España",
+   "Francia",
+   "Italia"
+  ],
+  "v25": 275565.8,
+  "v26": 408216.58,
+  "u25": 13460,
+  "u26": 16467,
+  "pct": 48.1,
+  "pctu": 22.3,
+  "proy": 744304.36,
+  "mes25": 505930.45,
+  "proypct": 47.1,
+  "ventana": "1-19 de diciembre",
+  "cortes": [
+   "2026-12-19"
+  ]
+ },
+ "fuera": [],
+ "nota": "Cifras BRUTAS por mercado con su propio IVA al pasarlas a neto. La proyeccion aplica la forma del mes del año anterior en cada mercado, no una media del grupo."
+}

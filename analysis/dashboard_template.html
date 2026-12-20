@@ -309,6 +309,18 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <p class="note" id="paiNota"></p>
 </section>
 
+<section id="rpaSec" data-tab="ritmopais" data-ord="1" hidden>
+  <div class="shead">
+    <h2 id="rpaTit">Ritmo por mercado</h2>
+    <p id="rpaSub"></p>
+  </div>
+  <div id="rpaKpis" class="kpis"></div>
+  <div class="scroll"><table id="rpaTab"></table></div>
+  <div class="bar"><div class="seg" id="rpaSel" role="group" aria-label="Mercado"></div></div>
+  <div class="scroll"><table id="rpaMar"></table></div>
+  <p class="note" id="rpaNota"></p>
+</section>
+
 <section id="canSec" data-tab="canales" data-ord="1" hidden>
   <div class="shead">
     <h2>Todos los canales</h2>
@@ -2400,6 +2412,76 @@ if(D.paises && D.paises.length){
   pinta();
 }
 
+/* ---- ritmo por mercado ---- */
+/* La pestaña «Por país» solo lleva meses CERRADOS, asi que los cortes diarios de
+   Francia e Italia no se veian en ningun sitio y diciembre se estaba leyendo solo
+   con España, que es el mercado con rotura: España sola decia +13,5% en unidades
+   y el grupo iba a +22,3%. Si a un mercado le falta el corte pareado del año
+   anterior sale sin variacion, nunca con una estimacion. */
+if(D.ritmoPais && D.ritmoPais.mercados && D.ritmoPais.mercados.length){
+  const R = D.ritmoPais, M = R.mercados, G = R.grupo; let sel = 0;
+  $('#rpaSec').hidden = false;
+  const sg = (v,d=1) => v==null ? '—' : (v>=0?'+':'−')+dec(Math.abs(v),d)+'%';
+  const pill = v => v==null ? '<span class="pill">n/d</span>'
+    : `<span class="pill ${v<0?'b':v<10?'w':'g'}">${sg(v,0)}</span>`;
+  const pinta = () => {
+    const corte = M[0].corte;
+    $('#rpaTit').textContent = 'Ritmo por mercado · ' + (G ? G.ventana||('corte '+corte) : corte);
+    $('#rpaSub').innerHTML = `Ventana <strong>idéntica</strong> en los dos años, mercado por
+      mercado, al corte del <strong>${corte}</strong>. Todo <strong>neto</strong>, con el IVA de
+      cada país. `
+      + (G ? `El grupo suma solo ${G.mercados.join(', ')}.` : '')
+      + (R.fuera && R.fuera.length
+         ? ` <strong>Fuera:</strong> ${R.fuera.map(f=>f.pais+' ('+f.motivo+')').join('; ')}.` : '');
+    const k = [];
+    if(G) k.push(
+      ['Grupo, ventana idéntica', sg(G.pct), `${eur(G.v25)} → ${eur(G.v26)}`],
+      ['Unidades del grupo', sg(G.pctu), `${int(G.u25)} → ${int(G.u26)}`],
+      ['Proyección del mes', G.proy==null?'—':eur(G.proy),
+        G.mes25==null?'':`${eur(G.mes25)} el año anterior · ${sg(G.proypct)}`]);
+    k.push(['Mercados con pareado', int(M.filter(m=>m.pareado).length)+' de '+int(M.length),
+      'sin pareado no se calcula variación']);
+    $('#rpaKpis').innerHTML = k.map(([a,b,c])=>`<div class="kpi"><div class="k">${a}</div>
+      <div class="v num">${b}</div><div class="d">${c}</div></div>`).join('');
+    $('#rpaTab').innerHTML = `<thead><tr><th>Mercado</th><th>Ventana</th><th>Año ant.</th>
+      <th>Este año</th><th>Venta</th><th>Uds</th><th>Ticket</th><th>Peso del mes</th>
+      <th>Proyección</th></tr></thead><tbody>`
+      + M.map(m=>`<tr><td><strong>${m.pais}</strong></td><td style="color:var(--ink-3)">${m.ventana}</td>
+        <td class="n">${eur(m.v25)}</td><td class="n">${eur(m.v26)}</td>
+        <td class="n">${pill(m.pct)}</td><td class="n">${pill(m.pctu)}</td>
+        <td class="n">${m.ticket25==null?'—':dec(m.ticket25,2)+' → '}${m.ticket26==null?'—':dec(m.ticket26,2)+' €'}</td>
+        <td class="n">${m.share25==null?'—':dec(m.share25,1)+'%'}</td>
+        <td class="n">${m.proy==null?'—':eur(m.proy)+' <span class="pill '+(m.proypct<0?'b':'g')+'">'+sg(m.proypct,0)+'</span>'}</td></tr>`).join('')
+      + (G?`<tr><td><strong>GRUPO</strong></td><td style="color:var(--ink-3)">solo pareados</td>
+        <td class="n"><strong>${eur(G.v25)}</strong></td><td class="n"><strong>${eur(G.v26)}</strong></td>
+        <td class="n">${pill(G.pct)}</td><td class="n">${pill(G.pctu)}</td><td class="n">—</td>
+        <td class="n">—</td><td class="n"><strong>${G.proy==null?'—':eur(G.proy)}</strong></td></tr>`:'')
+      + '</tbody>';
+    $('#rpaSel').innerHTML = M.map((x,i)=>
+      `<button data-i="${i}" aria-pressed="${i===sel}">${x.pais}</button>`).join('');
+    const m = M[sel];
+    $('#rpaMar').innerHTML = `<thead><tr><th>${m.pais} · marca</th><th>Año ant.</th>
+      <th>Este año</th><th>Venta</th><th>Uds año ant.</th><th>Uds</th><th>Uds %</th>
+      </tr></thead><tbody>`
+      + m.marcas.map(b=>`<tr><td><strong>${b.marca}</strong></td><td class="n">${eur(b.v25)}</td>
+        <td class="n">${eur(b.v26)}</td><td class="n">${pill(b.pct)}</td>
+        <td class="n">${int(b.u25)}</td><td class="n">${int(b.u26)}</td>
+        <td class="n">${pill(b.pctu)}</td></tr>`).join('') + '</tbody>';
+    $('#rpaNota').innerHTML = `La proyección aplica <strong>la forma del mes del año anterior en
+      cada mercado</strong>, no una media del grupo: estos días fueron el ${M.map(x=>x.pais+' '+(x.share25==null?'n/d':dec(x.share25,1)+'%')).join(', ')}
+      de su propio mes. Nunca se anualiza en línea recta.
+      <br><strong>Esto no es control de inventario.</strong> El informe de inventario no trae
+      mercado, ni entrada prevista, ni reservado, y el catálogo es el mismo en los tres países:
+      el 100 % de las unidades de Francia e Italia son ASIN que también se venden en España,
+      así que el stock es un solo bote y se agota donde más se vende. Para cubrir enero hace
+      falta el informe de inventario FBA con entrada prevista y el plazo de reposición de compra.`;
+  };
+  $('#rpaSel').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return; sel = +b.dataset.i; pinta();
+  });
+  pinta();
+}
+
 /* ---- todos los canales ---- */
 if(D.canales && D.canales.length){
   $('#canSec').hidden = false;
@@ -2809,6 +2891,7 @@ if(D.makro && D.makro.meta){
     ['techo',      'Techo de compra'],
     ['comparativa','Mes a mes'],
     ['paises',     'Por país'],
+    ['ritmopais',  'Ritmo por mercado'],
     ['canales',    'Todos los canales'],
   ];
   const secs = [...document.querySelectorAll('section[data-tab]')];
