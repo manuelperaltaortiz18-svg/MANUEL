@@ -113,3 +113,41 @@ Deliberadamente no enseñamos la lista de las cinco referencias en el documento:
 
 Cerrar con la frase, no con la petición. Y con el ofrecimiento de auditoría: estamos dispuestos a enseñar los exports originales, lo que pone la conversación en terreno de hechos. Siguiente paso concreto a pedir en voz alta: una decisión de principio sobre el piloto antes de final de enero, para que el surtido exclusivo esté en catálogo antes de la temporada alta de 2027.
 
+
+## Evidencia externa añadida (páginas 8-11) — 21 dic 2026
+
+Origen: observación directa de Amazon.es con entrega a Albacete, 130 fichas
+Arcos, 12 búsquedas genéricas y 15 listas de más vendidos. **No es una fuente
+de nuestra cuenta**: no mide facturación, unidades ni cuota de oferta
+destacada a lo largo del tiempo. Es una foto de un día en una provincia.
+
+Lo que sostienen esas cuatro páginas:
+
+| Dato | Cifra |
+|---|---|
+| Oferta destacada en manos de Amazon | 52 de 130 (40 %) |
+| En manos de un tercero con envío propio | 65 de 130 (50 %) |
+| En manos de la tienda oficial de Arcos | **0** |
+| Ofertas vivas de la tienda oficial en el cruce | 16, ninguna ganadora |
+| Precios oficiales por encima de la oferta ganadora | 15 de 16, mediana +4,61 € |
+| Jamonero Universal 240 mm | oficial 25,95 € · Amazon 13,95 € |
+| Fichas que controla Jamonshop | 49 de 130, **todas con envío propio** |
+| Apariciones orgánicas de Arcos | 97 de 240; sólo 16 desde logística de Amazon |
+| Esas 16 fichas | 7 de las 25 entradas en top 3 |
+
+**Lo que NO entra en la presentación, y por qué:**
+
+- Comparativas Arcos contra producto Cuperinox (mesa, jamón). Decirle a un
+  proveedor que competimos con él en su misma categoría no ayuda a la
+  negociación.
+- La lista de nuestras 22 ofertas con precio y fecha de entrega. Es nuestro
+  posicionamiento comercial.
+- Cualquier mención del origen del análisis.
+- Las palabras «vendor», «1P a seller» o «pasar a seller» en las cuatro
+  páginas nuevas. El argumento se construye con hechos: quién gana la ficha,
+  a qué precio y con qué entrega. La conclusión la saca Arcos.
+
+**Lo que sí dice el documento y hay que poder defender en la reunión:** las
+cifras de la tabla de arriba son verificables por ellos mismos abriendo
+Amazon.es. Si preguntan de dónde salen, la respuesta es «de mirar vuestras
+fichas, una a una, el 21 de diciembre».
