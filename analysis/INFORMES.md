@@ -254,6 +254,33 @@ Black Friday y la segunda quincena se llevan el 64 % de noviembre.
 Cuperinox. Enero es el mes más grande en cuchillería fuera de Q4. Vinfer es
 marzo-julio con pico en junio y julio. No anualizar nunca de forma lineal.
 
+**Sesiones: nunca sumar las filas.** Varios SKU comparten ASIN hijo y Amazon
+repite las sesiones **enteras** en cada fila. Hay que tomar `max()` por ASIN
+hijo dentro de cada mes y sumar eso entre meses. Ventas y unidades sí suman.
+Y las sesiones **no suman entre meses** dentro de un mismo periodo: Amazon
+deduplica visitantes, así que cualquier conversión de ventana larga sale de un
+solo export.
+
+En la marca Arcos, enero-noviembre de 2026, la diferencia es ésta:
+
+| Cómo se cuenta | Visitas |
+|---|---|
+| Suma bruta de filas | 3.685.003 |
+| `max()` por ASIN hijo | **2.828.212** |
+| `max()` por ASIN padre | 2.054.653 |
+
+Un **30 %** de diferencia. La presentación de Arcos llegó a publicar los
+3.685.003 con una línea de fuente que decía «máximo por ASIN hijo»: el número
+y el método declarado no eran el mismo. Arrastró además el ritmo de conversión
+(37,0 en vez de 55,0 unidades por 1.000 visitas), y con él toda la estimación
+de demanda y los escenarios.
+
+**La comprobación, antes de publicar cualquier cifra de visitas:** contar las
+filas de la marca y los ASIN hijo distintos. Si hay más filas que ASIN, la suma
+bruta está inflada. Y comprobar que el número publicado **coincide con el
+método que dice la línea de fuente** — es lo primero que mira quien quiere
+desmontar el documento.
+
 **Acumulado frente a vivo.** Un informe de gasto de todo el año incluye
 campañas hoy pausadas. Leer el acumulado como situación actual ha llevado tres
 veces a conclusiones falsas (Vinfer, Bioleaf, Alemania): las tres estaban ya
