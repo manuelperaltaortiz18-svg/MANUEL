@@ -1,0 +1,46 @@
+﻿VENTAS · Amazon España · marcas del grupo Vinfer
+Mes;Ventana;Marca;Venta con IVA;Venta neta;Unidades;Referencias con venta;Ticket medio con IVA
+2026-10;octubre completo;Bioleaf;1688.18;1395.19;132;21;12.79
+2026-10;octubre completo;Maton;0.00;0.00;0;1;
+2026-10;octubre completo;Vincare;255.49;211.15;20;4;12.77
+2026-10;octubre completo;Vinfer;1893.78;1565.11;170;13;11.14
+2026-10;octubre completo;Vinfermaton;12024.62;9937.70;782;32;15.38
+2026-10;octubre completo;Wins;5184.87;4285.02;398;24;13.03
+2026-11;noviembre completo;Bioleaf;900.39;744.12;47;22;19.16
+2026-11;noviembre completo;Maton;0.00;0.00;0;1;
+2026-11;noviembre completo;Vincare;244.82;202.33;18;4;13.60
+2026-11;noviembre completo;Vinfer;1837.24;1518.38;173;12;10.62
+2026-11;noviembre completo;Vinfermaton;4665.57;3855.84;330;34;14.14
+2026-11;noviembre completo;Wins;3496.05;2889.30;265;24;13.19
+2026-12;diciembre, dias 1-20;Bioleaf;1187.35;981.28;65;23;18.27
+2026-12;diciembre, dias 1-20;Maton;0.00;0.00;0;1;
+2026-12;diciembre, dias 1-20;Vincare;160.64;132.76;11;4;14.60
+2026-12;diciembre, dias 1-20;Vinfer;1098.37;907.74;105;12;10.46
+2026-12;diciembre, dias 1-20;Vinfermaton;1923.66;1589.80;134;31;14.36
+2026-12;diciembre, dias 1-20;Wins;1699.67;1404.69;122;24;13.93
+2026-10;;TOTAL GRUPO;21046.94;17394.17;1502;;14.01
+2026-11;;TOTAL GRUPO;11144.07;9209.98;833;;13.38
+2026-12;;TOTAL GRUPO;6069.69;5016.27;437;;13.89
+
+PUBLICIDAD · Amazon Ads · importes BRUTOS, como en la consola
+Mes;Ventana;Marca;Coste;Impresiones;Clics;Ventas atribuidas;Unidades;Pedidos;ACOS %;CPC
+2026-11;noviembre, dias 1-29;Bioleaf;51.01;47775;192;246.15;15;15;20.7;0.266
+2026-11;noviembre, dias 1-29;Vincare;32.31;56638;122;61.95;6;6;52.2;0.265
+2026-11;noviembre, dias 1-29;Vinfer;1.78;1552;9;0.00;0;0;;0.198
+2026-11;noviembre, dias 1-29;Vinfermaton;87.90;77087;406;902.71;67;58;9.7;0.217
+2026-12;diciembre, dias 1-13;Bioleaf;40.00;16112;121;319.60;23;19;12.5;0.331
+2026-12;diciembre, dias 1-13;Vincare;8.45;18184;27;24.78;2;2;34.1;0.313
+2026-12;diciembre, dias 1-13;Vinfer;0.40;521;2;0.00;0;0;;0.200
+2026-12;diciembre, dias 1-13;Vinfermaton;26.75;22758;117;330.31;24;18;8.1;0.229
+2026-11;;TOTAL GRUPO;173.00;;729;1210.81;;;14.3;
+2026-12;;TOTAL GRUPO;75.60;;267;674.69;;;11.2;
+
+NOTAS
+"Ventas: Business Report de Seller Central, Amazon España. Amazon reporta con IVA; la columna neta aplica el 21 %."
+Diciembre de ventas llega al día 20 incluido: es el último parcial cargado. NO es el mes cerrado.
+Publicidad: informe maestro de Amazon Ads, importes brutos para que el ACOS cuadre con la consola.
+"Noviembre de publicidad llega al día 29; diciembre al día 13. No hay más descargado."
+OCTUBRE DE PUBLICIDAD NO ESTÁ. El único fichero mensual del año que cubre octubre no trae la marca del producto anunciado, solo el nombre de campaña, y eso capta el 51 % del gasto real de Vinfer (contrastado en noviembre: 88,14 € de 173,00 €). Se necesita el informe maestro del mes 10.
+ACOS = coste entre ventas atribuidas, ambos brutos.
+El desglose de publicidad usa el campo Marca del producto anunciado de Amazon, que no coincide marca a marca con nuestra clasificacion de ventas (Wins, por ejemplo, se anuncia dentro de campanas etiquetadas como Vinfermaton). Comparar publicidad contra ventas SOLO a nivel de grupo.
+Las ventas atribuidas a publicidad son un subconjunto de la venta total, no se suman a ella.
