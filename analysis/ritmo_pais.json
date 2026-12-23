@@ -3,11 +3,11 @@
   {
    "pais": "España",
    "cod": "ES",
-   "corte": "2026-12-22",
-   "dias": 22,
-   "ventana": "1-22 de diciembre",
+   "corte": "2026-12-21",
+   "dias": 21,
+   "ventana": "1-21 de diciembre",
    "pareado": true,
-   "prev": "2025-12-22",
+   "prev": "2025-12-21",
    "v26": 414130.09,
    "u26": 14862,
    "ses26": 401759,
@@ -215,15 +215,6 @@
      "pctu": -4.5
     },
     {
-     "marca": "Hendi",
-     "v26": 0.0,
-     "u26": 0,
-     "v25": 98.43,
-     "u25": 1,
-     "pct": -100.0,
-     "pctu": -100.0
-    },
-    {
      "marca": "Grupo Vinfer",
      "v26": 0.0,
      "u26": 0,
@@ -231,6 +222,15 @@
      "u25": 0,
      "pct": null,
      "pctu": null
+    },
+    {
+     "marca": "Hendi",
+     "v26": 0.0,
+     "u26": 0,
+     "v25": 98.43,
+     "u25": 1,
+     "pct": -100.0,
+     "pctu": -100.0
     }
    ]
   }
@@ -250,10 +250,10 @@
   "proy": 768554.34,
   "mes25": 505930.45,
   "proypct": 51.9,
-  "ventana": "1-22 de diciembre",
+  "ventana": "1-21 de diciembre",
   "cortes": [
    "2026-12-19",
-   "2026-12-22"
+   "2026-12-21"
   ]
  },
  "fuera": [],
