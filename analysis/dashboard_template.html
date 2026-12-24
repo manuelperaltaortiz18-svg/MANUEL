@@ -561,6 +561,38 @@ td.mg{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-weight:
   <p class="note" id="pnlNota2"></p>
 </section>
 
+<section id="margSec" data-tab="margenarcos" data-ord="1" hidden>
+  <div class="shead">
+    <h2>Margen Arcos producto a producto</h2>
+    <p id="margSub"></p>
+  </div>
+  <p class="note" id="margAviso"></p>
+  <div class="kpis" id="margKpis" style="margin-top:16px"></div>
+  <div class="tools" style="margin-top:18px">
+    <input type="search" id="margQ" placeholder="Buscar por referencia o producto…" aria-label="Buscar">
+    <select id="margFiltro" aria-label="Filtro">
+      <option value="">Todas las referencias</option>
+      <option value="coste">Solo con coste de tarifa</option>
+      <option value="malo">Margen negativo</option>
+      <option value="bajo">Margen por debajo del 10 %</option>
+      <option value="exc">Solo surtido exclusivo</option>
+      <option value="editado">Solo las que he tocado</option>
+    </select>
+    <select id="margRap" aria-label="Rappel">
+      <option value="ef">Rappel efectivo (4,3 %)</option>
+      <option value="0">Sin rappel</option>
+      <option value="10">Rappel del 10 % pleno</option>
+    </select>
+    <label class="chk" style="gap:6px">Envío por defecto
+      <input type="number" id="margFba" step="0.01" min="0" style="width:76px">€</label>
+    <button class="more" id="margReset" style="margin:0;padding:6px 12px;width:auto;display:inline-block">Olvidar mis cambios</button>
+    <span class="count" id="margCount"></span>
+  </div>
+  <div class="scroll"><table id="margTab"></table></div>
+  <button class="more" id="margMore" hidden>Ver más</button>
+  <p class="note" id="margNota2"></p>
+</section>
+
 <section id="invSec" data-tab="inventario" data-ord="1" hidden>
   <div class="shead">
     <h2>Inventario y demanda prevista</h2>
@@ -2898,6 +2930,126 @@ if(D.makro && D.makro.meta){
     por mes habría que exportar mes a mes.`;
 }
 
+
+/* ---------- Margen Arcos producto a producto ----------
+   El envio es editable por fila porque no tenemos la tarifa FBA referencia a
+   referencia y en producto barato ese supuesto decide el resultado entero.
+   Lo que el dueño escriba se guarda en su navegador, no en el JSON. */
+(function(){
+  const M = D.margArcos;
+  if(!M || !M.filas || !M.filas.length) return;
+  $('#margSec').hidden = false;
+  const me = M.meta, FEE = me.fee, IVA = me.iva;
+  const LS = 'envios-arcos';
+  let envios = {};
+  try { envios = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch(e){ envios = {}; }
+  let fbaDef = (envios.__def != null) ? envios.__def : me.fba;
+  let shown = 60;
+
+  const rapSel = $('#margRap'), fbaInp = $('#margFba');
+  fbaInp.value = fbaDef;
+  const rap = () => rapSel.value==='0' ? 0 : rapSel.value==='10' ? 0.10 : me.rappel;
+  const env = f => envios[f.ref] != null ? envios[f.ref] : fbaDef;
+
+  function calc(f){
+    if(f.c == null) return null;
+    const e = env(f), coste = f.c * (1 - rap());
+    const m = f.pvp/IVA - f.pvp*FEE - e - coste;
+    return { e, m, pct: f.pvp ? 100*m/f.pvp : 0, tot: m*f.u, propio: envios[f.ref] != null };
+  }
+  function guarda(){ try{ localStorage.setItem(LS, JSON.stringify(envios)); }catch(e){} }
+
+  function filtra(){
+    const q = ($('#margQ').value||'').trim().toLowerCase();
+    const fl = $('#margFiltro').value;
+    return M.filas.filter(f=>{
+      if(q && !((f.ref+' '+f.t).toLowerCase().includes(q))) return false;
+      const c = calc(f);
+      if(fl==='coste' && f.c==null) return false;
+      if(fl==='malo'  && !(c && c.m < 0)) return false;
+      if(fl==='bajo'  && !(c && c.pct < 10)) return false;
+      if(fl==='exc'   && !f.exc) return false;
+      if(fl==='editado' && envios[f.ref]==null) return false;
+      return true;
+    });
+  }
+
+  function pinta(){
+    const rows = filtra(), vis = rows.slice(0, shown);
+    const conC = rows.filter(f=>f.c!=null).map(f=>({f,c:calc(f)}));
+    const vc = conC.reduce((s,x)=>s+x.f.v, 0);
+    const mt = conC.reduce((s,x)=>s+x.c.tot, 0);
+    const neg = conC.filter(x=>x.c.m<0);
+    const pm = vc ? 100*mt/vc : 0;
+
+    $('#margKpis').innerHTML = [
+      ['Venta con coste', eur(Math.round(vc)), `${conC.length} referencias`],
+      ['Margen', eur(Math.round(mt)), me.ventana],
+      ['Margen sobre venta', dec(pm,1)+' %', 'bruto, IVA incluido'],
+      ['Equilibrio publicitario', dec(pm,1)+' %', 'ACOS máximo rentable'],
+      ['En pérdida', int(neg.length), eur(Math.round(neg.reduce((s,x)=>s+x.c.tot,0)))]
+    ].map(([k,v,n])=>`<div class="kpi"><p class="k">${k}</p><p class="v">${v}</p><p class="n">${n||''}</p></div>`).join('');
+
+    $('#margTab').innerHTML =
+      `<thead><tr><th>Referencia</th><th class="n">Uds</th><th class="n">Venta</th>
+       <th class="n">PVP real</th><th class="n">PVP rec.</th><th class="n">Compra</th>
+       <th class="n">Envío</th><th class="n">Margen/ud</th><th class="n">Margen</th>
+       <th class="n">Total</th><th class="n">BuyBox</th></tr></thead><tbody>` +
+      vis.map(f=>{
+        const c = calc(f);
+        const cl = !c ? '' : c.m<0 ? ' style="color:#B4443A;font-weight:600"' : c.pct<10 ? ' style="color:#A8761F"' : '';
+        return `<tr><td><b>${f.ref}</b>${f.exc?' <span class="tag">excl.</span>':''}<br><span class="sub">${f.t||''}</span></td>
+        <td class="n">${int(f.u)}</td><td class="n">${eur(Math.round(f.v))}</td>
+        <td class="n">${dec(f.pvp,2)} €</td><td class="n">${f.rec!=null?dec(f.rec,2)+' €':'—'}</td>
+        <td class="n">${f.c!=null?dec(f.c,2)+' €':'—'}</td>
+        <td class="n">${f.c==null?'—':`<input type="number" step="0.01" min="0" data-ref="${f.ref}" value="${dec(env(f),2).replace(',','.')}" style="width:68px;text-align:right"${c.propio?' class="propio"':''}>`}</td>
+        <td class="n"${cl}>${c?dec(c.m,2)+' €':'—'}</td>
+        <td class="n"${cl}>${c?dec(c.pct,1)+' %':'—'}</td>
+        <td class="n"${cl}>${c?eur(Math.round(c.tot)):'—'}</td>
+        <td class="n">${f.bb!=null?dec(f.bb,0)+' %':'—'}</td></tr>`;
+      }).join('') +
+      `<tr class="tot"><td>Total mostrado</td><td class="n">${int(rows.reduce((s,f)=>s+f.u,0))}</td>
+       <td class="n">${eur(Math.round(rows.reduce((s,f)=>s+f.v,0)))}</td>
+       <td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td>
+       <td class="n">—</td><td class="n">${dec(pm,1)} %</td>
+       <td class="n">${eur(Math.round(mt))}</td><td class="n">—</td></tr></tbody>`;
+
+    $('#margCount').textContent = `${rows.length} de ${M.filas.length}`;
+    $('#margMore').hidden = rows.length <= shown;
+    $('#margTab').querySelectorAll('input[data-ref]').forEach(i=>{
+      i.addEventListener('change', ()=>{
+        const v = parseFloat(i.value);
+        if(isNaN(v) || v < 0) { delete envios[i.dataset.ref]; }
+        else envios[i.dataset.ref] = v;
+        guarda(); pinta();
+      });
+    });
+  }
+
+  $('#margSub').textContent = `${me.refs} referencias de Arcos con venta en ${me.ventana}. `
+    + `${me.refsCoste} tienen precio de compra en la tarifa, el ${dec(me.cobertura,1)} % de la venta de la marca.`;
+  $('#margAviso').innerHTML = `El <b>envío es un supuesto, no un dato</b>: no tenemos la tarifa FBA`
+    + ` referencia a referencia, así que se aplican ${dec(me.fba,2)} € a todas y se puede cambiar fila a fila.`
+    + ` En producto barato ese supuesto decide el resultado entero. El rappel de ${eur(me.rappelEur)} del pedido`
+    + ` grande es un <b>${dec(100*me.rappel,1)} % efectivo</b> sobre los ${eur(me.compraAnio)} de compra estimada del año,`
+    + ` no un 10 %: el 10 % solo aplica a ese pedido.`;
+  $('#margNota2').textContent = 'Margen sobre venta bruta, con IVA incluido, tras comisión de referencia '
+    + '(15 % más 3 % de tasa digital), envío y coste de compra. No incluye almacenaje, devoluciones ni publicidad. '
+    + 'Lo que edites se guarda solo en este navegador.';
+
+  ['#margQ','#margFiltro','#margRap'].forEach(k=>$(k).addEventListener('input', ()=>{shown=60;pinta();}));
+  fbaInp.addEventListener('change', ()=>{
+    const v = parseFloat(fbaInp.value);
+    if(!isNaN(v) && v>=0){ fbaDef = v; envios.__def = v; guarda(); pinta(); }
+  });
+  $('#margMore').addEventListener('click', ()=>{ shown += 60; pinta(); });
+  $('#margReset').addEventListener('click', ()=>{
+    envios = {}; try{ localStorage.removeItem(LS); }catch(e){}
+    fbaDef = me.fba; fbaInp.value = fbaDef; pinta();
+  });
+  pinta();
+})();
+
   const NOMBRES = [
     ['resumen',    'Resumen'],
     ['asinmes',    'ASIN del mes'],
@@ -2906,6 +3058,7 @@ if(D.makro && D.makro.meta){
     ['cuperinox',  'Márgenes Cuperinox'],
     ['vinfer',     'Márgenes Vinfer'],
     ['pyl',        'P&L y margen'],
+    ['margenarcos','Márgenes Arcos'],
     ['publi',      'Publicidad'],
     ['inventario', 'Inventario'],
     ['b2b',        'Red comercial'],
