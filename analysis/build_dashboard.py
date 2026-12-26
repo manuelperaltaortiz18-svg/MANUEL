@@ -121,7 +121,7 @@ _et_es = (f"ene–{MESES_ES_N[int(_m26[-1][5:7])-1][:3]} 2026"
           + (f" (1-{DIAS_PARCIAL})" if MES_PARCIAL in _m26 else ''))
 
 MERCADOS = [
-    ('España',   None,                  _n_es,  _et_es,                   'ES'),
+    ('España',   None,                  _n_es,  _et_es,                   'ES', True),
     # Francia ya va con meses reales, sin bloques ni ajustes. El apaño anterior
     # (bloque ene-3 sep + sep + oct, descontando tres dias prorrateados) resulto
     # quedarse a 689 EUR del dato real, un 0,41%: el prorrateo era bueno, pero
@@ -134,19 +134,31 @@ MERCADOS = [
 # meses mezclados de 2025 y 2026, con un EUR/mes que no significaba nada.
 def _mercado_auto(nombre, carpeta, bloque, meses_bloque, etq_bloque, pais):
     ms = sorted(glob.glob(f'{carpeta}/2026-*.csv'))
-    if ms:
-        ult = os.path.basename(ms[-1])[5:7]
-        etq = f"ene–{MESES_ES_N[int(ult)-1][:3]} 2026"
-        return (nombre, ms, float(len(ms)), etq, pais)
-    return (nombre, bloque, meses_bloque, etq_bloque, pais)
+    # Los meses sueltos solo sirven para este cuadro si arrancan en enero. Si
+    # no, el EUR/mes sale del tramo que haya, y multiplicarlo por doce da un
+    # ritmo anual falso: los tres meses que llegaron primero de Alemania
+    # (septiembre a noviembre) son el 45 % de su año en el 27 % del tiempo.
+    # Cuando no cubren desde enero se usa el bloque, que si lleva su ventana.
+    if ms and int(os.path.basename(ms[0])[5:7]) == 1:
+        pri = int(os.path.basename(ms[0])[5:7])
+        ult = int(os.path.basename(ms[-1])[5:7])
+        # La etiqueta decia siempre "ene-<ultimo>" aunque la serie no empezara
+        # en enero. Alemania entro con septiembre, octubre y noviembre y el
+        # panel rotulaba "ene-nov 2026": tres meses de pico presentados como
+        # once. El EUR/mes era correcto, lo que mentia era el rotulo, y con el
+        # rotulo mentia el ritmo anual que sale de multiplicarlo por doce.
+        etq = (f"ene–{MESES_ES_N[ult-1][:3]} 2026" if pri == 1
+               else f"{MESES_ES_N[pri-1][:3]}–{MESES_ES_N[ult-1][:3]} 2026")
+        return (nombre, ms, float(len(ms)), etq, pais, pri == 1)
+    return (nombre, bloque, meses_bloque, etq_bloque, pais, False)
 
 MERCADOS += [
     _mercado_auto('Francia',  'fr/mensual', 'fr/br_fr_2026ytd.csv', 8.1,
                   'ene–3 sep 2026', 'FR'),
     _mercado_auto('Italia',   'it/mensual', 'it/br_it.csv', 20.2,
                   '1 ene 2025 – 6 sep 2026', 'IT'),
-    _mercado_auto('Alemania', 'de/mensual', 'de/br_de.csv', 20.2,
-                  '1 ene 2025 – 6 sep 2026', 'DE'),
+    _mercado_auto('Alemania', 'de/mensual', 'de/br_de_2026.csv', 11.0,
+                  'ene–nov 2026', 'DE'),
 ]
 
 def mercado(items, meses):
@@ -184,7 +196,7 @@ ES = [dict(brand=a['brand'], ses=a['ses'], uds=a['uds'], v=a['v'],
            bb=a['bbw']/a['ses'] if a['ses'] else 0) for a in _es.values()]
 
 mercados = []
-for nombre, path, meses, etiqueta, pais in MERCADOS:
+for nombre, path, meses, etiqueta, pais, _desde_enero in MERCADOS:
     try:
         if path is None:
             items = ES

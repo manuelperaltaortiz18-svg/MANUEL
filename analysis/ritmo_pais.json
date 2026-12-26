@@ -215,15 +215,6 @@
      "pctu": -4.5
     },
     {
-     "marca": "Grupo Vinfer",
-     "v26": 0.0,
-     "u26": 0,
-     "v25": 0,
-     "u25": 0,
-     "pct": null,
-     "pctu": null
-    },
-    {
      "marca": "Hendi",
      "v26": 0.0,
      "u26": 0,
@@ -231,6 +222,15 @@
      "u25": 1,
      "pct": -100.0,
      "pctu": -100.0
+    },
+    {
+     "marca": "Grupo Vinfer",
+     "v26": 0.0,
+     "u26": 0,
+     "v25": 0,
+     "u25": 0,
+     "pct": null,
+     "pctu": null
     }
    ]
   }
