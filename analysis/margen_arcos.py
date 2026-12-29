@@ -25,6 +25,8 @@ FBA   = 3.39       # supuesto; editable en el panel
 RAPPEL_EUR = 30000 # rappel del pedido grande del año
 
 TARIFA = 'costes/arcos_tarifa.json'
+MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+            'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 def tarifa():
     """PVP recomendado y precio de compra por referencia.
@@ -63,11 +65,22 @@ def asin2ref():
 def main():
     compra, pvprec, exc = tarifa()
     a2r = asin2ref()
-    meses = sorted(os.path.basename(f)[:-4] for f in __import__('glob').glob('mensual/2026-*.csv'))
+    # Meses cerrados MAS el parcial en curso. Estaba clavado en los mensuales,
+    # o sea enero-noviembre, y la pestaña publicaba margenes sin diciembre: el
+    # mes mas grande del año entero se quedaba fuera sin que nadie lo viera.
+    # Registre ademas en actualizar.py que este paso no podia usar el parcial
+    # "porque la referencia Arcos sale del SKU y el export por ASIN no lo trae",
+    # y es falso: asin2ref() ya resuelve la referencia desde el ASIN, que es
+    # justo como entran los propios ficheros mensuales, que tampoco traen SKU.
+    import glob as _g
+    meses = sorted(os.path.basename(f)[:-4] for f in _g.glob('mensual/2026-*.csv'))
+    _par = sorted(_g.glob('parcial/2026-*.csv'))
+    fuentes = [f'mensual/{m}.csv' for m in meses] + \
+              [f for f in _par[-1:] if os.path.basename(f)[:7] not in set(meses)]
     U = collections.defaultdict(int); V = collections.defaultdict(float)
     TI = {}; BB = collections.defaultdict(list)
-    for m in meses:
-        for r in parse_br.load(f'mensual/{m}.csv'):
+    for _f in fuentes:
+        for r in parse_br.load(_f):
             if marca_de(r) != 'Arcos': continue
             k = a2r.get(r['child']) or r['child']
             U[k] += int(r['units']); V[k] += r['sales']
@@ -95,7 +108,10 @@ def main():
     out = dict(meta=dict(
         fee=FEE, iva=IVA, fba=FBA, rappel=round(rap, 4),
         rappelEur=RAPPEL_EUR, compraAnio=round(compra_año),
-        ventana=f"enero–noviembre 2026", meses=len(meses),
+        ventana=(f"enero–{MESES_ES[int(os.path.basename(fuentes[-1])[5:7])-1]} 2026"
+                 + (f" (al dia {os.path.basename(fuentes[-1])[8:10]})"
+                    if fuentes[-1].startswith('parcial/') else "")),
+        meses=len(fuentes),
         ventaTotal=round(venta_tot), ventaCubierta=round(venta_cub),
         cobertura=round(100 * venta_cub / venta_tot, 1) if venta_tot else 0,
         refs=len(filas), refsCoste=sum(1 for f in filas if f['c'])), filas=filas)

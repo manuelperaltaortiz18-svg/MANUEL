@@ -5,7 +5,7 @@
 import csv, re, collections, json
 from parse_br import load
 from brands import brand
-from pl import COSTES, V
+from pl import COSTES, V, A, SKU2ASIN
 
 RATE     = 0.1545   # comision observada
 FBM_DEF  = 3.30     # media declarada de tu envio propio
@@ -27,13 +27,30 @@ FBA_TARIFA = {}
 def norm(s): return re.sub(r'[^A-Z0-9]', '', s.upper())
 
 def ventas(base):
+    """Venta del año de una referencia de coste.
+
+    Antes sumaba de V, que esta indexado por SKU, y los exports mensuales que
+    llegan sin columna SKU no entran ahi: octubre, noviembre y el parcial de
+    diciembre se quedaban fuera y la pestaña publicaba una fraccion de las
+    unidades reales (el 20251 salia con 40 unidades cuando lleva 692).
+    Ahora la venta sale de A, que esta indexado por ASIN y si recoge todos los
+    meses, y se reparte entre los SKU que viven en ese ASIN segun el peso que
+    tienen en los meses que si traen SKU, para no contar dos veces una ficha
+    con varias variantes de coste."""
     nb = norm(base); u = v = 0.0; hit = []
-    for s, a in V.items():
+    for s in V:
         ns = norm(s)
         if (ns == nb
             or re.fullmatch(r'F?' + re.escape(nb) + r'(FBA|FBM|US|USS|CAJA|PP|PREMIUM|PACK|\d{0,3})?', ns)
             or (nb == '2210522106' and re.fullmatch(r'F?22105(Y|PACK)?22106(PACK)?', ns))):
-            u += a['u']; v += a['v']; hit.append(s)
+            hit.append(s)
+    for s in hit:
+        asin = SKU2ASIN.get(s) or V[s].get('asin')
+        if not asin or asin not in A:
+            u += V[s]['u']; v += V[s]['v']; continue
+        tot = sum(A[asin]['skus'].values())
+        peso = (A[asin]['skus'].get(s, 0) / tot) if tot else 1.0
+        u += A[asin]['u'] * peso; v += A[asin]['v'] * peso
     return u, v, hit
 
 # --- catalogo de costes: hoja original + altas nuevas ---
@@ -87,10 +104,37 @@ for cs, c in CAT.items():
         pct_fba=round(100*m_fba/neto, 1) if m_fba is not None else None,
         equilibrio=round(fbm, 2),     # tarifa FBA a la que empata con tu envio
         fuente=c['fuente'], baja=False))
+# --- lo que vende y NO tiene coste declarado ---------------------------------
+# Antes estos productos no salian en ninguna parte de la pestaña: el 20294, que
+# es el segundo producto de Cuperinox del año con 131.453 EUR, simplemente no
+# existia porque no esta en la hoja de costes. Omitir en silencio lo que mas
+# vende es peor que mostrarlo sin margen, asi que entran con coste a null y el
+# panel los marca como "sin coste" para que se vea que faltan por cargar.
+_cubiertos = set()
+for _c in CAT.values():
+    for _s in ventas(_c['sku'])[2]:
+        _a = SKU2ASIN.get(_s) or V.get(_s, {}).get('asin')
+        if _a: _cubiertos.add(_a)
+for _a, _d in A.items():
+    if _a in _cubiertos or _d['brand'] != 'Cuperinox' or not _d['u']:
+        continue
+    _p = _d['v'] / _d['u']
+    filas.append(dict(
+        sku=', '.join(sorted(_d['skus'])) or _a, skus=_a, title=_d['title'],
+        brand=_d['brand'], uds=int(_d['u']), venta=round(_d['v'], 2),
+        precio=round(_p, 2), coste=None, coste_dado=None, neteado=False,
+        fuera=False, fee=round(RATE * _p, 3), iva=round(_p - _p / IVA, 3),
+        neto=round(_p / IVA - RATE * _p, 3), base=None,
+        envio_fbm=FBM_DEF, fbm_supuesto=True, m_fbm=None, pct_fbm=None,
+        contrib_fbm=0, tarifa_fba=None, m_fba=None, pct_fba=None,
+        equilibrio=None, fuente='sin coste', baja=False))
+
 filas.sort(key=lambda f: -(f.get('contrib_fbm') or 0))
 
 if __name__ == '__main__':
-    act = [f for f in filas if not f['baja']]
+    # el resumen solo puede sumar lo que tiene coste; las filas 'sin coste'
+    # estan en el JSON para que se vean en el panel, pero no en los totales
+    act = [f for f in filas if not f['baja'] and f['coste'] is not None]
     sup = [f for f in act if f['fbm_supuesto']]
     T = dict(u=sum(f['uds'] for f in act), v=sum(f['venta'] for f in act),
              neto=sum(f['neto']*f['uds'] for f in act),

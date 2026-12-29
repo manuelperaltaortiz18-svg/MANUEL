@@ -14,6 +14,11 @@
 """
 import glob, json, os, subprocess, sys, time
 
+def _reciente():
+    """El dia del parcial mas reciente, p.ej. '2026-12-28'."""
+    p = sorted(glob.glob('parcial/*.csv'))
+    return os.path.basename(p[-1])[:-4] if p else ''
+
 # script -> (salidas, patrones de entrada)
 PASOS = [
     ('asin_yoy.py',    ['asin_yoy.json','asin_yoy_fr.json'], ['mensual/*.csv','fr/*.csv','brands.py','parse_br.py']),
@@ -21,8 +26,8 @@ PASOS = [
     ('asin_mes.py',    ['asin_mes.json'],     ['parcial/*.csv','mensual/*.csv','brands.py','parse_br.py']),
     ('inv.py',         ['inventario.json'],   ['mensual/*.csv','parcial/*.csv','inv/*.xlsx']),
     ('pl.py',          ['pnl.json'],          ['mensual/*.csv','costes/margenes.tsv']),
-    ('canal.py',       ['canal.json'],        ['mensual/*.csv','costes/nuevos.tsv']),
-    ('margen_arcos.py',['margen_arcos.json'],['mensual/*.csv','costes/arcos_tarifa.json','brands.py','parse_br.py']),
+    ('canal.py',       ['canal.json'],        ['mensual/*.csv','parcial/*.csv','costes/nuevos.tsv','costes/margenes.tsv']),
+    ('margen_arcos.py',['margen_arcos.json'],['mensual/*.csv','parcial/*.csv','costes/arcos_tarifa.json','brands.py','parse_br.py']),
     ('vinfer_pl.py',   ['vinfer_pl.json'],    ['mensual/*.csv','costes/vinfer_raw/*.xlsx']),
     ('hendi.py',       [],                    ['mensual/*.csv','costes/hendi_raw/*.xlsx']),
     ('hendi_total.py', ['hendi_total.json'],  ['mensual/*.csv','costes/hendi_raw/*.xlsx','makro_raw/*.xlsx']),
@@ -92,8 +97,6 @@ for script, salidas, entradas in PASOS:
 NO_USAN = {
     'asin_yoy.py':    'solo si hay parcial equivalente del año anterior con el mismo dia de corte',
     'pl.py':          'necesita SKU y el export por ASIN padre/hijo no lo trae',
-    'canal.py':       'necesita SKU',
-    'margen_arcos.py':'la referencia Arcos sale del SKU, y el export por ASIN no lo trae',
     'vinfer_pl.py':   'necesita SKU',
     'hendi.py':       'necesita SKU',
     'hendi_total.py': 'necesita SKU',
@@ -167,10 +170,21 @@ def cobertura():
         out.append(('P&L por producto', 'sin ventana declarada en el JSON', False))
     d = _j('hendi_total.json')
     out.append(('Hendi consolidado', d.get('ventana','sin declarar') if d else '?', bool(d and d.get('ventana'))))
+    # canal.py y vinfer_pl.py heredan la ventana de pl.py, porque la venta la
+    # sacan de ahi. Antes se buscaba un campo 'ventana' que esos JSON no llevan
+    # y la pestaña salia marcada como rezagada aunque estuviera al dia.
+    try:
+        import pl as _pl
+        _vent = ', '.join(os.path.basename(x) for x in _pl.FUENTES)
+    except Exception:
+        _vent = None
     for lbl, f in (('Margenes Cuperinox','canal.json'), ('Margenes Vinfer','vinfer_pl.json')):
         d = _j(f)
-        out.append((lbl, (d.get('ventana') if isinstance(d, dict) else None) or 'sin ventana declarada en el JSON',
-                    bool(isinstance(d, dict) and d.get('ventana'))))
+        v = (d.get('ventana') if isinstance(d, dict) else None) or _vent
+        # al dia si la ventana heredada de pl.py llega al dato mas reciente:
+        # estos JSON son listas y nunca van a traer campo 'ventana' propio
+        out.append((lbl, (v or 'sin ventana declarada en el JSON').replace('.csv',''),
+                    bool(v and _reciente() in v)))
     out.append(('Red comercial', 'fichero interno de comerciales', True))
     out.append(('Makro', 'exports de Makro por año', True))
     d = _j('comparativa.json')
