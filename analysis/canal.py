@@ -115,12 +115,20 @@ for _c in CAT.values():
     for _s in ventas(_c['sku'])[2]:
         _a = SKU2ASIN.get(_s) or V.get(_s, {}).get('asin')
         if _a: _cubiertos.add(_a)
+# El nombre de la fila tiene que ser el SKU, no el ASIN: buscando "20294" en la
+# pestaña no salia nada porque la fila se llamaba "B0HPKNX59C". Los Business
+# Report sin columna SKU no dicen de que SKU viene un ASIN, pero el informe de
+# inventario de la cuenta si: ahi esta el SKU de cada ficha publicada.
+try:
+    _A2S = json.load(open('costes/asin_sku.json', encoding='utf-8'))
+except Exception:
+    _A2S = {}
 for _a, _d in A.items():
     if _a in _cubiertos or _d['brand'] != 'Cuperinox' or not _d['u']:
         continue
     _p = _d['v'] / _d['u']
     filas.append(dict(
-        sku=', '.join(sorted(_d['skus'])) or _a, skus=_a, title=_d['title'],
+        sku=(', '.join(sorted(_d['skus'])) or _A2S.get(_a) or _a), skus=_a, title=_d['title'],
         brand=_d['brand'], uds=int(_d['u']), venta=round(_d['v'], 2),
         precio=round(_p, 2), coste=None, coste_dado=None, neteado=False,
         fuera=False, fee=round(RATE * _p, 3), iva=round(_p - _p / IVA, 3),

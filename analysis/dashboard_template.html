@@ -1295,7 +1295,9 @@ if(D.canal && D.canal.length){
       return sasc?x-y:y-x;
     });
   }
-  const COLS=[['sku','SKU'],['title','Producto'],['uds','Uds'],['precio','Precio real'],
+  // Sin columna Producto: obligaba a desplazar la tabla a la derecha para ver
+  // los numeros. El nombre queda en el tooltip del SKU.
+  const COLS=[['sku','SKU'],['uds','Uds'],['precio','Precio real'],
     ['coste','Coste neto'],['coste_dado','Coste dado'],['fee','Comisión'],['iva','IVA'],
     ['base','Margen antes de envío'],
     ['env','Envío'],['mg','Margen/ud'],['pct','% MARGEN'],['contrib','Contribución']];
@@ -1309,7 +1311,7 @@ if(D.canal && D.canal.length){
       const c=calc(r);
       const cell=k=>{
         if(k==='sku')   return `<td class="sku">${r.sku}</td>`;
-        if(k==='title') return `<td>${r.title.slice(0,46)}</td>`;
+        if(k==='sku') return `<td title="${(r.title||'').replace(/"/g,'')}"><b>${r.sku}</b></td>`;
         if(k==='uds')   return `<td class="n">${int(r.uds)}</td>`;
         if(k==='coste_dado') return `<td class="n" style="color:var(--ink-3)">${dec(r.coste_dado)} €${
             r.neteado?' <span title="bruto, neteado /1,21" style="color:var(--brass)">b</span>':''}</td>`;
@@ -1330,6 +1332,16 @@ if(D.canal && D.canal.length){
       return `<tr>${COLS.map(([k])=>cell(k)).join('')}</tr>`;
     }).join('')+`</tbody>`;
 
+    pintaKpis(all);
+  }
+
+  // Los totales estaban dentro de pinta(), asi que al editar un envio se
+  // actualizaban las dos celdas de la fila pero NI la contribucion NI los KPI
+  // de arriba: parecia que no cambiaba nada. Ahora son una funcion aparte que
+  // el editor llama en cada tecla, sin repintar la tabla (eso te borraria lo
+  // que estas escribiendo).
+  function pintaKpis(all){
+    const maxC=Math.max(1,...all.map(r=>Math.abs(calc(r).contrib||0)));
     const con=all.map(r=>({r,c:calc(r)})).filter(x=>x.c.m!=null);
     const T={neto:con.reduce((s,x)=>s+x.r.neto*x.r.uds,0),
       base:con.reduce((s,x)=>s+x.r.base*x.r.uds,0),
@@ -1360,7 +1372,10 @@ if(D.canal && D.canal.length){
     tds[COLS.findIndex(x=>x[0]==='mg')].style.color = c.m==null?'var(--ink-3)':c.m<0?'var(--bad)':'var(--ink)';
     tds[COLS.findIndex(x=>x[0]==='pct')].innerHTML = c.pct==null?'<span style="color:var(--ink-3)">—</span>'
       :`<span class="pill pctbig ${c.pct<0?'b':c.pct<15?'w':'g'}">${dec(c.pct,1)}%</span>`;
+    const ic=COLS.findIndex(x=>x[0]==='contrib');
+    if(ic>=0) tds[ic].querySelector('span strong').innerHTML = c.m==null?'—':eur(c.contrib);
     inp.classList.toggle('vacio', !c.puesto);
+    pintaKpis(filtra());
     guarda(sku);
   });
   $('#calcTab').addEventListener('click', e=>{
@@ -2974,14 +2989,13 @@ if(D.makro && D.makro.meta){
     });
   }
 
-  function pinta(){
-    const rows = filtra(), vis = rows.slice(0, shown);
+  function pintaKpis(){
+    const rows = filtra();
     const conC = rows.filter(f=>f.c!=null).map(f=>({f,c:calc(f)}));
     const vc = conC.reduce((s,x)=>s+x.f.v, 0);
     const mt = conC.reduce((s,x)=>s+x.c.tot, 0);
     const neg = conC.filter(x=>x.c.m<0);
     const pm = vc ? 100*mt/vc : 0;
-
     $('#margKpis').innerHTML = [
       ['Venta con coste', eur(Math.round(vc)), `${conC.length} referencias`],
       ['Margen', eur(Math.round(mt)), me.ventana],
@@ -2989,7 +3003,17 @@ if(D.makro && D.makro.meta){
       ['Equilibrio publicitario', dec(pm,1)+' %', 'ACOS máximo rentable'],
       ['En pérdida', int(neg.length), eur(Math.round(neg.reduce((s,x)=>s+x.c.tot,0)))]
     ].map(([k,v,n])=>`<div class="kpi"><p class="k">${k}</p><p class="v">${v}</p><p class="n">${n||''}</p></div>`).join('');
+  }
 
+  function pinta(){
+    const rows = filtra(), vis = rows.slice(0, shown);
+    pintaKpis();
+    // la fila de totales de la tabla necesita el margen medio, que antes salia
+    // de las variables de los KPI y ahora vive en pintaKpis()
+    const conC = rows.filter(f=>f.c!=null).map(f=>({f,c:calc(f)}));
+    const vc = conC.reduce((s,x)=>s+x.f.v, 0);
+    const mt = conC.reduce((s,x)=>s+x.c.tot, 0);
+    const pm = vc ? 100*mt/vc : 0;
     $('#margTab').innerHTML =
       `<thead><tr><th>Referencia</th><th class="n">Uds</th><th class="n">Venta</th>
        <th class="n">PVP real</th><th class="n">PVP rec.</th><th class="n">Compra</th>
@@ -2998,7 +3022,7 @@ if(D.makro && D.makro.meta){
       vis.map(f=>{
         const c = calc(f);
         const cl = !c ? '' : c.m<0 ? ' style="color:#B4443A;font-weight:600"' : c.pct<10 ? ' style="color:#A8761F"' : '';
-        return `<tr><td><b>${f.ref}</b>${f.exc?' <span class="tag">excl.</span>':''}<br><span class="sub">${f.t||''}</span></td>
+        return `<tr><td title="${(f.t||'').replace(/"/g,'')}"><b>${f.ref}</b>${f.exc?' <span class="tag">excl.</span>':''}</td>
         <td class="n">${int(f.u)}</td><td class="n">${eur(Math.round(f.v))}</td>
         <td class="n">${dec(f.pvp,2)} €</td><td class="n">${f.rec!=null?dec(f.rec,2)+' €':'—'}</td>
         <td class="n">${f.c!=null?dec(f.c,2)+' €':'—'}</td>
@@ -3016,15 +3040,30 @@ if(D.makro && D.makro.meta){
 
     $('#margCount').textContent = `${rows.length} de ${M.filas.length}`;
     $('#margMore').hidden = rows.length <= shown;
-    $('#margTab').querySelectorAll('input[data-ref]').forEach(i=>{
-      i.addEventListener('change', ()=>{
-        const v = parseFloat(i.value);
-        if(isNaN(v) || v < 0) { delete envios[i.dataset.ref]; }
-        else envios[i.dataset.ref] = v;
-        guarda(); pinta();
-      });
-    });
   }
+
+  // El recalculo iba en 'change', que solo salta al salir del campo: escribias
+  // el envio, mirabas el margen y no se movia hasta hacer clic fuera. Ahora va
+  // en 'input', delegado en la tabla (asi no hay que reenganchar un listener
+  // por fila en cada repintado), y se devuelve el foco y el cursor al campo
+  // que estabas editando, porque pinta() rehace la tabla entera.
+  $('#margTab').addEventListener('input', e => {
+    const i = e.target.closest('input[data-ref]'); if(!i) return;
+    const ref = i.dataset.ref, v = parseFloat((i.value||'').replace(',','.'));
+    if((i.value||'').trim() === '' || isNaN(v) || v < 0) delete envios[ref];
+    else envios[ref] = v;
+    const f = M.filas.find(x => x.ref === ref); if(!f) return;
+    const c = calc(f), tds = i.closest('tr').cells;
+    const col = c && c.m < 0 ? '#B4443A' : c && c.pct < 10 ? '#A8761F' : '';
+    [[7, c ? dec(c.m,2)+' €' : '—'], [8, c ? dec(c.pct,1)+' %' : '—'],
+     [9, c ? eur(Math.round(c.tot)) : '—']].forEach(([n,t])=>{
+       tds[n].textContent = t; tds[n].style.color = col;
+       tds[n].style.fontWeight = (c && c.m < 0) ? '600' : '';
+     });
+    i.classList.toggle('propio', envios[ref] != null);
+    pintaKpis();
+    guarda();
+  });
 
   $('#margSub').textContent = `${me.refs} referencias de Arcos con venta en ${me.ventana}. `
     + `${me.refsCoste} tienen precio de compra en la tarifa, el ${dec(me.cobertura,1)} % de la venta de la marca.`;
